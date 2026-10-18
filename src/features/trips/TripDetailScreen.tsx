@@ -133,8 +133,18 @@ function TripHeader({ trip, onAddStep }: { trip: Trip; onAddStep: () => void }) 
         </View>
       </View>
       {trip.description ? <Text>{trip.description}</Text> : null}
-      <View className="pt-2">
+      <View className="flex-row flex-wrap gap-2 pt-2">
         <Button label={t.addStep} icon="add" onPress={onAddStep} />
+        {trip.stepCount > 0 ? (
+          <Button
+            label={strings.map.viewOnMap}
+            icon="map-outline"
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: '/trips/[tripId]/map', params: { tripId: trip.id } })
+            }
+          />
+        ) : null}
       </View>
     </View>
   );

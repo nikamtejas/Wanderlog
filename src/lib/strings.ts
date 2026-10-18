@@ -84,6 +84,23 @@ export const strings = {
   map: {
     emptyTitle: 'Your world map',
     emptyBody: 'Every place you visit will appear here. Start a trip to fill in your map.',
+    loading: 'Loading map',
+    loadError: 'We couldn’t load your map.',
+    stats: (countries: number, places: number) =>
+      `${countries === 1 ? '1 country' : `${countries} countries`} · ${
+        places === 1 ? '1 place' : `${places} places`
+      }`,
+    unavailableTitle: 'Maps need the Wanderlog app build',
+    unavailableBody:
+      'Expo Go can’t show maps. Install the development build (see docs/dev-build.md) to see your journey on a map.',
+    viewOnMap: 'View on map',
+    tripMapTitle: (trip: string) => `${trip} map`,
+    noStepsTitle: 'Nothing to map yet',
+    noStepsBody: 'Add a step and your route will appear here.',
+    openStep: 'Open step',
+    openTrip: 'Open trip',
+    closePreview: 'Close preview',
+    stepPreview: (day: number, number: number) => `Day ${day} · Step ${number}`,
   },
   trips: {
     emptyTitle: 'No trips yet',

@@ -25,9 +25,11 @@ export const stepKeys = {
   all: ['steps'] as const,
   byTrip: (tripId: string) => [...stepKeys.all, 'trip', tripId] as const,
   detail: (id: string) => [...stepKeys.all, 'detail', id] as const,
+  /** All my steps, for the world map. */
+  world: () => [...stepKeys.all, 'world'] as const,
 };
 
-function toStep(row: StepRow): Step {
+export function toStep(row: StepRow): Step {
   return {
     ...parseEwkbPoint(row.location as string),
     id: row.id,
@@ -122,10 +124,11 @@ export function useStep(id: string, tripId: string | undefined) {
   });
 }
 
-/** Step counts on trip cards change with every create/delete. */
+/** Step counts on trip cards and the world map change with every step change. */
 function invalidateTrip(queryClient: ReturnType<typeof useQueryClient>, tripId: string) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: stepKeys.byTrip(tripId) }),
+    queryClient.invalidateQueries({ queryKey: stepKeys.world() }),
     queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
     queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId) }),
   ]);
