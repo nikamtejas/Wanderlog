@@ -166,7 +166,7 @@ export function useUploadMedia() {
       let added = 0;
       for (const [index, item] of items.entries()) {
         try {
-          const file = await uploadAsset(tripId, item.asset);
+          const file = await uploadAsset(tripId, item.stepId, item.asset);
           const { error } = await supabase.from('media').insert({
             id: file.ticket.mediaId,
             trip_id: tripId,

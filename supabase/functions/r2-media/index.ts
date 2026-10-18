@@ -1,10 +1,11 @@
 // view:   URLs for media files (public URL, or a short-lived signed URL for private files).
 // delete: removes a media item's files from R2, then its row.
-// Rows are read as the caller, so RLS decides which media someone may see or delete.
+// sync:   moves my photos to the right bucket after a privacy change (private first).
+// Rows are read as the caller, so RLS and the shared_media view decide who sees what.
 
 import { json, serveJson } from '../_shared/http.ts';
 import { filesFor, parseMediaRequest, type MediaBucket, type MediaKind } from '../_shared/media.ts';
-import { deleteObject, SIGNED_URL_SECONDS, viewUrl } from '../_shared/r2.ts';
+import { copyObject, deleteObject, SIGNED_URL_SECONDS, viewUrl } from '../_shared/r2.ts';
 
 type FileRow = {
   id: string;
@@ -14,6 +15,15 @@ type FileRow = {
   mime_type: string | null;
 };
 
+type Move = {
+  id: string;
+  kind: MediaKind;
+  mime_type: string | null;
+  object_key: string;
+  from_bucket: MediaBucket;
+  to_bucket: MediaBucket;
+};
+
 const columns = 'id, kind, bucket, object_key, mime_type';
 
 serveJson(async (body, { supabase }) => {
@@ -21,8 +31,9 @@ serveJson(async (body, { supabase }) => {
   if (typeof request === 'string') return json({ error: request }, 400);
 
   if (request.action === 'view') {
+    // shared_media: my media, plus other people's media their privacy settings allow.
     const { data, error } = await supabase
-      .from('media')
+      .from('shared_media')
       .select(columns)
       .in('id', request.mediaIds)
       .not('object_key', 'is', null);
@@ -37,6 +48,28 @@ serveJson(async (body, { supabase }) => {
       items[row.id] = urls;
     }
     return json({ items, expiresIn: SIGNED_URL_SECONDS });
+  }
+
+  if (request.action === 'sync') {
+    const { data, error } = await supabase.rpc('media_bucket_moves', { p_limit: 50 });
+    if (error) throw error;
+
+    let moved = 0;
+    for (const move of data as Move[]) {
+      const files = filesFor(move.kind, move.mime_type).map((file) => `${move.object_key}/${file}`);
+      // Copy, switch the row, then delete the old files: a failure never leaves the row
+      // pointing at missing files, and the old copies only go once the row has moved.
+      await Promise.all(files.map((key) => copyObject(move.from_bucket, move.to_bucket, key)));
+      const { error: updateError } = await supabase
+        .from('media')
+        .update({ bucket: move.to_bucket })
+        .eq('id', move.id);
+      if (updateError) throw updateError;
+      await Promise.all(files.map((key) => deleteObject(move.from_bucket, key)));
+      moved += 1;
+    }
+    // A full batch means there may be more; the app calls again.
+    return json({ moved, more: moved === 50 });
   }
 
   const { data: row, error } = await supabase

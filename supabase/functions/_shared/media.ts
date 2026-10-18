@@ -2,7 +2,6 @@
 
 export type MediaKind = 'photo' | 'video';
 export type MediaBucket = 'private' | 'public';
-export type TripVisibility = 'private' | 'followers' | 'selected' | 'public';
 
 /** Photos are uploaded in three sizes: lists, full screen, and the kept original. */
 export const PHOTO_FILES = ['sm.jpg', 'md.jpg', 'lg.jpg'] as const;
@@ -31,30 +30,37 @@ export function filesFor(kind: MediaKind, mimeType: string | null): string[] {
 }
 
 /**
- * Only photos of public trips go to media-public, and the app strips their EXIF first.
- * Videos always stay private: their location metadata can't be removed on the phone.
+ * Only photos a stranger may see right now go to media-public (the database decides that in
+ * photo_upload_bucket), and the app strips their EXIF first. Videos always stay private:
+ * their location metadata can't be removed on the phone.
  */
-export function chooseBucket(kind: MediaKind, visibility: TripVisibility): MediaBucket {
-  return kind === 'photo' && visibility === 'public' ? 'public' : 'private';
+export function chooseBucket(kind: MediaKind, photoMayBePublic: boolean): MediaBucket {
+  return kind === 'photo' && photoMayBePublic ? 'public' : 'private';
 }
 
-export type UploadRequest = { tripId: string; kind: MediaKind; contentType: string };
+export type UploadRequest = {
+  tripId: string;
+  stepId: string | null;
+  kind: MediaKind;
+  contentType: string;
+};
 
 /** Validates the r2-upload body; returns an error message or the parsed request. */
 export function parseUploadRequest(body: unknown): UploadRequest | string {
   if (typeof body !== 'object' || body === null) return 'Body must be a JSON object';
-  const { tripId, kind, contentType } = body as Record<string, unknown>;
+  const { tripId, stepId = null, kind, contentType } = body as Record<string, unknown>;
   if (!isUuid(tripId)) return 'tripId must be a UUID';
+  if (stepId !== null && !isUuid(stepId)) return 'stepId must be a UUID or null';
   if (kind === 'photo') {
     // The app always re-encodes photos to JPEG, which is also what drops their EXIF.
     if (contentType !== 'image/jpeg') return 'Photos must be image/jpeg';
-    return { tripId, kind, contentType };
+    return { tripId, stepId, kind, contentType };
   }
   if (kind === 'video') {
     if (typeof contentType !== 'string' || !(contentType in VIDEO_TYPES)) {
       return 'Videos must be video/mp4 or video/quicktime';
     }
-    return { tripId, kind, contentType };
+    return { tripId, stepId, kind, contentType };
   }
   return 'kind must be photo or video';
 }
@@ -63,7 +69,8 @@ export const MAX_VIEW_IDS = 100;
 
 export type MediaRequest =
   | { action: 'view'; mediaIds: string[] }
-  | { action: 'delete'; mediaId: string };
+  | { action: 'delete'; mediaId: string }
+  | { action: 'sync' };
 
 /** Validates the r2-media body; returns an error message or the parsed request. */
 export function parseMediaRequest(body: unknown): MediaRequest | string {
@@ -80,5 +87,6 @@ export function parseMediaRequest(body: unknown): MediaRequest | string {
     if (!isUuid(mediaId)) return 'mediaId must be a UUID';
     return { action, mediaId };
   }
-  return 'action must be view or delete';
+  if (action === 'sync') return { action };
+  return 'action must be view, delete or sync';
 }

@@ -57,14 +57,14 @@ isOneToOne: false
                   ]
                 },"expenses": {
                   Row: {
-                    "amount": number,"amount_home": number | null,"category": Database["public"]['Enums']["expense_category"],"created_at": string,"currency": string,"fx_rate": number | null,"home_currency": string,"id": string,"note": string | null,"payer_id": string,"spent_at": string,"step_id": string | null,"trip_day_id": string | null,"trip_id": string,"updated_at": string
+                    "amount": number,"amount_home": number | null,"category": Database["public"]['Enums']["expense_category"],"created_at": string,"currency": string,"fx_rate": number | null,"home_currency": string,"id": string,"note": string | null,"payer_id": string,"spent_at": string,"step_id": string | null,"trip_day_id": string | null,"trip_id": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"amount_home"?: number | null,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"currency": string,"fx_rate"?: number | null,"home_currency": string,"id"?: string,"note"?: string | null,"payer_id"?: string,"spent_at"?: string,"step_id"?: string | null,"trip_day_id"?: string | null,"trip_id": string,"updated_at"?: string
+                    "amount": number,"amount_home"?: number | null,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"currency": string,"fx_rate"?: number | null,"home_currency": string,"id"?: string,"note"?: string | null,"payer_id"?: string,"spent_at"?: string,"step_id"?: string | null,"trip_day_id"?: string | null,"trip_id": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Update: {
-                    "amount"?: number,"amount_home"?: number | null,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"currency"?: string,"fx_rate"?: number | null,"home_currency"?: string,"id"?: string,"note"?: string | null,"payer_id"?: string,"spent_at"?: string,"step_id"?: string | null,"trip_day_id"?: string | null,"trip_id"?: string,"updated_at"?: string
+                    "amount"?: number,"amount_home"?: number | null,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"currency"?: string,"fx_rate"?: number | null,"home_currency"?: string,"id"?: string,"note"?: string | null,"payer_id"?: string,"spent_at"?: string,"step_id"?: string | null,"trip_day_id"?: string | null,"trip_id"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Relationships: [
                     {
@@ -83,6 +83,12 @@ isOneToOne: false
       foreignKeyName: "expenses_trip_id_step_id_fkey"
       columns: ["trip_id","step_id"]
 isOneToOne: false
+      referencedRelation: "shared_steps"
+      referencedColumns: ["trip_id","id"]
+    },{
+      foreignKeyName: "expenses_trip_id_step_id_fkey"
+      columns: ["trip_id","step_id"]
+isOneToOne: false
       referencedRelation: "steps"
       referencedColumns: ["trip_id","id"]
     },{
@@ -93,16 +99,36 @@ isOneToOne: false
       referencedColumns: ["trip_id","id"]
     }
                   ]
-                },"media": {
+                },"hidden_zones": {
                   Row: {
-                    "bucket": Database["public"]['Enums']["media_bucket"],"caption": string | null,"created_at": string,"duration_s": number | null,"external_url": string | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string | null,"object_key": string | null,"owner_id": string,"step_id": string | null,"taken_at": string | null,"trip_id": string,"updated_at": string,"width": number | null
+                    "center": unknown,"created_at": string,"id": string,"name": string,"owner_id": string,"radius_m": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "bucket"?: Database["public"]['Enums']["media_bucket"],"caption"?: string | null,"created_at"?: string,"duration_s"?: number | null,"external_url"?: string | null,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime_type"?: string | null,"object_key"?: string | null,"owner_id"?: string,"step_id"?: string | null,"taken_at"?: string | null,"trip_id": string,"updated_at"?: string,"width"?: number | null
+                    "center": unknown,"created_at"?: string,"id"?: string,"name": string,"owner_id"?: string,"radius_m": number
                   }
                   Update: {
-                    "bucket"?: Database["public"]['Enums']["media_bucket"],"caption"?: string | null,"created_at"?: string,"duration_s"?: number | null,"external_url"?: string | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime_type"?: string | null,"object_key"?: string | null,"owner_id"?: string,"step_id"?: string | null,"taken_at"?: string | null,"trip_id"?: string,"updated_at"?: string,"width"?: number | null
+                    "center"?: unknown,"created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"radius_m"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hidden_zones_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"media": {
+                  Row: {
+                    "bucket": Database["public"]['Enums']["media_bucket"],"caption": string | null,"created_at": string,"duration_s": number | null,"external_url": string | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string | null,"object_key": string | null,"owner_id": string,"step_id": string | null,"taken_at": string | null,"trip_id": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"] | null,"width": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bucket"?: Database["public"]['Enums']["media_bucket"],"caption"?: string | null,"created_at"?: string,"duration_s"?: number | null,"external_url"?: string | null,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime_type"?: string | null,"object_key"?: string | null,"owner_id"?: string,"step_id"?: string | null,"taken_at"?: string | null,"trip_id": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"] | null,"width"?: number | null
+                  }
+                  Update: {
+                    "bucket"?: Database["public"]['Enums']["media_bucket"],"caption"?: string | null,"created_at"?: string,"duration_s"?: number | null,"external_url"?: string | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime_type"?: string | null,"object_key"?: string | null,"owner_id"?: string,"step_id"?: string | null,"taken_at"?: string | null,"trip_id"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"] | null,"width"?: number | null
                   }
                   Relationships: [
                     {
@@ -121,8 +147,34 @@ isOneToOne: false
       foreignKeyName: "media_trip_id_step_id_fkey"
       columns: ["trip_id","step_id"]
 isOneToOne: false
+      referencedRelation: "shared_steps"
+      referencedColumns: ["trip_id","id"]
+    },{
+      foreignKeyName: "media_trip_id_step_id_fkey"
+      columns: ["trip_id","step_id"]
+isOneToOne: false
       referencedRelation: "steps"
       referencedColumns: ["trip_id","id"]
+    }
+                  ]
+                },"privacy_settings": {
+                  Row: {
+                    "default_location_precision": Database["public"]['Enums']["location_precision"],"share_delay_hours": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "default_location_precision"?: Database["public"]['Enums']["location_precision"],"share_delay_hours"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "default_location_precision"?: Database["public"]['Enums']["location_precision"],"share_delay_hours"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "privacy_settings_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
     }
                   ]
                 },"profiles": {
@@ -217,6 +269,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"trip_viewers": {
+                  Row: {
+                    "created_at": string,"trip_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"trip_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"trip_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_viewers_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_viewers_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trips": {
                   Row: {
                     "created_at": string,"description": string | null,"end_date": string | null,"id": string,"owner_id": string,"start_date": string,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
@@ -240,11 +318,115 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "shared_expenses": {
+                  Row: {
+                    "amount": number | null,"amount_home": number | null,"category": Database["public"]['Enums']["expense_category"] | null,"created_at": string | null,"currency": string | null,"home_currency": string | null,"id": string | null,"note": string | null,"payer_id": string | null,"spent_at": string | null,"step_id": string | null,"trip_day_id": string | null,"trip_id": string | null,"visibility": Database["public"]['Enums']["visibility"] | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "expenses_payer_id_fkey"
+      columns: ["payer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_trip_id_step_id_fkey"
+      columns: ["trip_id","step_id"]
+isOneToOne: false
+      referencedRelation: "shared_steps"
+      referencedColumns: ["trip_id","id"]
+    },{
+      foreignKeyName: "expenses_trip_id_step_id_fkey"
+      columns: ["trip_id","step_id"]
+isOneToOne: false
+      referencedRelation: "steps"
+      referencedColumns: ["trip_id","id"]
+    },{
+      foreignKeyName: "expenses_trip_id_trip_day_id_fkey"
+      columns: ["trip_id","trip_day_id"]
+isOneToOne: false
+      referencedRelation: "trip_days"
+      referencedColumns: ["trip_id","id"]
+    }
+                  ]
+                },"shared_media": {
+                  Row: {
+                    "bucket": Database["public"]['Enums']["media_bucket"] | null,"caption": string | null,"created_at": string | null,"duration_s": number | null,"external_url": string | null,"height": number | null,"id": string | null,"kind": Database["public"]['Enums']["media_kind"] | null,"mime_type": string | null,"object_key": string | null,"owner_id": string | null,"step_id": string | null,"taken_at": string | null,"trip_id": string | null,"visibility": Database["public"]['Enums']["visibility"] | null,"width": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "media_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "media_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "media_trip_id_step_id_fkey"
+      columns: ["trip_id","step_id"]
+isOneToOne: false
+      referencedRelation: "shared_steps"
+      referencedColumns: ["trip_id","id"]
+    },{
+      foreignKeyName: "media_trip_id_step_id_fkey"
+      columns: ["trip_id","step_id"]
+isOneToOne: false
+      referencedRelation: "steps"
+      referencedColumns: ["trip_id","id"]
+    }
+                  ]
+                },"shared_steps": {
+                  Row: {
+                    "arrived_at": string | null,"author_id": string | null,"country_code": string | null,"created_at": string | null,"departed_at": string | null,"id": string | null,"location": unknown,"location_precision": Database["public"]['Enums']["location_precision"] | null,"place_name": string | null,"publish_after": string | null,"story": string | null,"title": string | null,"trip_day_id": string | null,"trip_id": string | null,"visibility": Database["public"]['Enums']["visibility"] | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "steps_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "steps_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "steps_trip_id_trip_day_id_fkey"
+      columns: ["trip_id","trip_day_id"]
+isOneToOne: false
+      referencedRelation: "trip_days"
+      referencedColumns: ["trip_id","id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "ensure_trip_day":
 { Args: { "p_date": string,"p_trip_id": string }; Returns: string
+                           },
+"media_bucket_moves":
+{ Args: { "p_limit"?: number }; Returns: {
+              "from_bucket": Database["public"]['Enums']["media_bucket"],"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string,"object_key": string,"to_bucket": Database["public"]['Enums']["media_bucket"]
+            }[]
+                           },
+"photo_upload_bucket":
+{ Args: { "p_step_id"?: string,"p_trip_id": string }; Returns: Database["public"]['Enums']["media_bucket"]
                            }
           }
           Enums: {
