@@ -49,6 +49,10 @@ export function RootNavigator() {
         <Stack.Screen name="diary" options={{ presentation: 'modal' }} />
         <Stack.Screen name="steps/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="steps/[stepId]" options={{ presentation: 'modal' }} />
+        <Stack.Screen
+          name="media/[mediaId]"
+          options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+        />
       </Stack.Protected>
       <Stack.Screen name="dev/ui" />
     </Stack>

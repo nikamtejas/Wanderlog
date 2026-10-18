@@ -6,6 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Chip, EmptyState, Input, Skeleton, Text, useToast } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
+import { AddMedia } from '../media/components/AddMedia';
+import { MediaStrip } from '../media/components/MediaStrip';
 import { useTrip, useTrips } from '../trips/api';
 import { ConfirmSheet } from '../trips/components/ConfirmSheet';
 import { DateField } from '../trips/components/DateField';
@@ -251,6 +253,14 @@ function StepForm({ trip, step, tripChoices, onChooseTrip }: StepFormProps) {
           onChange={setVisibility}
           allowSameAsTrip
         />
+        {/* Media needs the step's id, so it shows once the step exists. */}
+        {step ? (
+          <View className="gap-3">
+            <Text variant="label">{strings.media.sectionTitle}</Text>
+            <MediaStrip tripId={trip.id} stepId={step.id} />
+            <AddMedia trip={trip} steps={[step]} stepId={step.id} />
+          </View>
+        ) : null}
         <Button label={s.save} size="lg" fullWidth onPress={save} />
         {step ? (
           <Button
