@@ -42,6 +42,10 @@ export function RootNavigator() {
         <Stack.Screen name="trips/[tripId]/map" />
         <Stack.Screen name="trips/[tripId]/diary" />
         <Stack.Screen name="trips/[tripId]/timeline" />
+        <Stack.Screen name="trips/[tripId]/expenses/index" />
+        <Stack.Screen name="trips/[tripId]/expenses/summary" />
+        <Stack.Screen name="expenses/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="expenses/[expenseId]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="diary" options={{ presentation: 'modal' }} />
         <Stack.Screen name="steps/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="steps/[stepId]" options={{ presentation: 'modal' }} />

@@ -248,7 +248,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"other","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","visibility": "public"|"followers"|"selected"|"private"
+            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","visibility": "public"|"followers"|"selected"|"private"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -368,7 +368,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "other"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"visibility": ["public", "followers", "selected", "private"]
+            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"visibility": ["public", "followers", "selected", "private"]
           }
         }
 } as const
