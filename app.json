@@ -33,7 +33,8 @@
         {
           "locationWhenInUsePermission": "Wanderlog uses your location to add the places you visit to your trips."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true
