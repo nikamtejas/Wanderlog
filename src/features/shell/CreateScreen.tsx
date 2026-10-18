@@ -10,7 +10,7 @@ const t = strings.add;
 const options: { icon: IconName; title: string; body: string; href?: Href }[] = [
   { icon: 'map-outline', title: t.newTrip, body: t.newTripBody, href: '/trips/new' },
   { icon: 'location-outline', title: t.step, body: t.stepBody, href: '/steps/new' },
-  { icon: 'book-outline', title: t.diary, body: t.diaryBody },
+  { icon: 'book-outline', title: t.diary, body: t.diaryBody, href: '/diary' },
   { icon: 'wallet-outline', title: t.expense, body: t.expenseBody },
 ];
 

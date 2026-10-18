@@ -23,7 +23,39 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "expenses": {
+            "diary_entries": {
+                  Row: {
+                    "author_id": string,"body": string,"created_at": string,"id": string,"trip_day_id": string,"trip_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"trip_day_id": string,"trip_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"trip_day_id"?: string,"trip_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "diary_entries_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "diary_entries_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "diary_entries_trip_id_trip_day_id_fkey"
+      columns: ["trip_id","trip_day_id"]
+isOneToOne: false
+      referencedRelation: "trip_days"
+      referencedColumns: ["trip_id","id"]
+    }
+                  ]
+                },"expenses": {
                   Row: {
                     "amount": number,"amount_home": number | null,"category": Database["public"]['Enums']["expense_category"],"created_at": string,"currency": string,"fx_rate": number | null,"home_currency": string,"id": string,"note": string | null,"payer_id": string,"spent_at": string,"step_id": string | null,"trip_day_id": string | null,"trip_id": string,"updated_at": string
                   }
