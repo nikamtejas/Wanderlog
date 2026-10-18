@@ -7,9 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, EmptyState, Icon, IconButton, Skeleton, Text, useTheme } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
+import { AddMedia } from '../media/components/AddMedia';
+import { MediaStrip } from '../media/components/MediaStrip';
 import { useTripSteps } from '../steps/api';
 import { StepRow } from '../steps/components/StepRow';
 import { groupStepsByDay, toTimelineRows, type TimelineRow } from '../steps/grouping';
+import type { Step } from '../steps/types';
 import { useTrip } from './api';
 import { ScreenHeader } from './components/ScreenHeader';
 import { visibilityIcon } from './components/VisibilityPicker';
@@ -65,9 +68,10 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
 function Timeline({ trip }: { trip: Trip }) {
   const { colors } = useTheme();
   const stepsQuery = useTripSteps(trip.id);
+  const steps = useMemo(() => stepsQuery.data?.pages.flat() ?? [], [stepsQuery.data]);
   const rows = useMemo(
-    () => toTimelineRows(groupStepsByDay(stepsQuery.data?.pages.flat() ?? [], trip.start_date)),
-    [stepsQuery.data, trip.start_date],
+    () => toTimelineRows(groupStepsByDay(steps, trip.start_date)),
+    [steps, trip.start_date],
   );
 
   const addStep = () => router.push({ pathname: '/steps/new', params: { tripId: trip.id } });
@@ -84,7 +88,7 @@ function Timeline({ trip }: { trip: Trip }) {
           void stepsQuery.fetchNextPage();
         }
       }}
-      ListHeaderComponent={<TripHeader trip={trip} onAddStep={addStep} />}
+      ListHeaderComponent={<TripHeader trip={trip} steps={steps} onAddStep={addStep} />}
       ListEmptyComponent={
         stepsQuery.isPending ? (
           <View className="gap-3" accessible accessibilityLabel={strings.ui.loading}>
@@ -111,7 +115,15 @@ function Timeline({ trip }: { trip: Trip }) {
   );
 }
 
-function TripHeader({ trip, onAddStep }: { trip: Trip; onAddStep: () => void }) {
+function TripHeader({
+  trip,
+  steps,
+  onAddStep,
+}: {
+  trip: Trip;
+  steps: readonly Step[];
+  onAddStep: () => void;
+}) {
   const { colors } = useTheme();
   const visibility = trip.visibility === 'public' ? 'public' : 'private';
 
@@ -145,6 +157,11 @@ function TripHeader({ trip, onAddStep }: { trip: Trip; onAddStep: () => void }) 
             }
           />
         ) : null}
+      </View>
+      <View className="gap-3 pt-4">
+        <Text variant="label">{strings.media.sectionTitle}</Text>
+        <MediaStrip tripId={trip.id} />
+        <AddMedia trip={trip} steps={steps} />
       </View>
     </View>
   );

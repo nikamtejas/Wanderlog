@@ -11,6 +11,14 @@ module.exports = defineConfig([
     },
   },
   {
-    ignores: ['dist/*', '.expo/*', 'node_modules/*', 'expo-env.d.ts', 'src/types/database.ts'],
+    ignores: [
+      'dist/*',
+      '.expo/*',
+      'node_modules/*',
+      'expo-env.d.ts',
+      'src/types/database.ts',
+      // Deno code: checked by the Supabase Edge Runtime, not the app's TypeScript/ESLint.
+      'supabase/functions/**',
+    ],
   },
 ]);
