@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Input, Sheet, Text, useToast } from '@/components/ui';
 import { strings } from '@/lib/strings';
@@ -8,6 +9,7 @@ import type { Step } from '../../steps/types';
 import { dbErrorMessage } from '../../trips/errors';
 import type { Trip } from '../../trips/types';
 import { pickMedia, toPicked, useAddYouTube, useUploadMedia } from '../api';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 import type { PickedMedia } from '../types';
 import { parseYouTubeId } from '../youtube';
 
@@ -31,6 +33,9 @@ export function AddMedia({ trip, steps, stepId }: AddMediaProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState('');
   const [linkError, setLinkError] = useState<string>();
+  const insets = useSafeAreaInsets();
+  // The sheet already pads for the home indicator; only add what the keyboard covers beyond it.
+  const keyboardSpace = Math.max(0, useKeyboardHeight() - insets.bottom);
 
   const start = (items: PickedMedia[]) => {
     setReview(null);
@@ -137,6 +142,7 @@ export function AddMedia({ trip, steps, stepId }: AddMediaProps) {
             onSubmitEditing={saveLink}
           />
           <Button label={m.youTubeAdd} fullWidth onPress={saveLink} />
+          <View style={{ height: keyboardSpace }} />
         </View>
       </Sheet>
     </>

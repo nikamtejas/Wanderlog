@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, IconButton, Text, useTheme, useToast } from '@/components/ui';
 import { strings } from '@/lib/strings';
@@ -18,6 +18,7 @@ const m = strings.media;
 /** Full-screen photo (or video / YouTube link) with delete. */
 export function MediaViewerScreen({ mediaId }: { mediaId: string }) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const toast = useToast();
   const query = useMediaItem(mediaId);
   const item = query.data;
@@ -37,7 +38,16 @@ export function MediaViewerScreen({ mediaId }: { mediaId: string }) {
   };
 
   return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: '#000000' }}>
+    // Insets are applied by hand: SafeAreaView gets no top inset inside a full-screen modal,
+    // which put the buttons under the status bar where iOS swallows the taps.
+    <View
+      className="flex-1"
+      style={{
+        backgroundColor: '#000000',
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+      }}
+    >
       <View className="flex-row items-center justify-between px-4 py-2">
         <IconButton
           icon="close"
@@ -87,7 +97,7 @@ export function MediaViewerScreen({ mediaId }: { mediaId: string }) {
         onConfirm={remove}
         onClose={() => setConfirming(false)}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
