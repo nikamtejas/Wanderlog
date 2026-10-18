@@ -1,0 +1,46 @@
+# Runs the database migrations, seed and RLS tests, only when the database changes.
+name: Database
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/db.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+
+concurrency:
+  group: db-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rls:
+    name: Migrations and RLS tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      # Installs the Supabase CLI version pinned in package.json.
+      - run: npm ci
+
+      - name: Start local Supabase (applies migrations + seed)
+        run: npx supabase db start
+
+      - name: RLS tests
+        run: npx supabase test db
+
+      - name: Generated types are up to date
+        run: |
+          npx supabase gen types typescript --local > src/types/database.ts
+          git diff --exit-code src/types/database.ts || {
+            echo "::error::src/types/database.ts is out of date. Run: npx supabase gen types typescript --local > src/types/database.ts"
+            exit 1
+          }
