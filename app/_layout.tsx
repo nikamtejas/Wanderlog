@@ -1,12 +1,14 @@
 import '../global.css';
 
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { fontAssets, ThemeProvider, ToastProvider } from '@/components/ui';
+import { AuthProvider } from '@/features/auth/AuthProvider';
+import { OnboardingProvider } from '@/features/onboarding/OnboardingProvider';
+import { RootNavigator } from '@/features/shell/RootNavigator';
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
@@ -18,7 +20,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider>
         <ToastProvider>
-          <Stack screenOptions={{ headerShown: false }} />
+          <AuthProvider>
+            <OnboardingProvider>
+              <RootNavigator />
+            </OnboardingProvider>
+          </AuthProvider>
         </ToastProvider>
       </ThemeProvider>
       <StatusBar style="auto" />

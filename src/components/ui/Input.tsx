@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react';
+import { useState, type Ref } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
@@ -11,7 +11,7 @@ export type InputProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> 
   hint?: string;
   error?: string;
   icon?: IconName;
-  ref?: ComponentProps<typeof TextInput>['ref'];
+  ref?: Ref<TextInput>;
 };
 
 export function Input({ label, hint, error, icon, onFocus, onBlur, ref, ...rest }: InputProps) {
@@ -42,7 +42,8 @@ export function Input({ label, hint, error, icon, onFocus, onBlur, ref, ...rest 
             onBlur?.(event);
           }}
           className="flex-1 py-3 text-ink"
-          style={typeScale.body}
+          // No lineHeight here: on iOS it pushes TextInput text below the centre.
+          style={{ fontFamily: typeScale.body.fontFamily, fontSize: typeScale.body.fontSize }}
           {...rest}
         />
       </View>

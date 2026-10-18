@@ -11,4 +11,7 @@ jest.mock('@expo/vector-icons/Ionicons', () => {
   const Ionicons = ({ name }) => require('react').createElement(Text, null, name);
   return { __esModule: true, default: Ionicons };
 });
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 require('react-native-gesture-handler/jestSetup');

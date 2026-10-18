@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text as RNText } from 'react-native';
 
 import { Avatar, Button, Chip, getInitials, ToastProvider, useToast } from '..';
+import { splitLayoutClasses } from '../PressableScale';
 
 describe('getInitials', () => {
   it('uses the first and last word', () => {
@@ -88,5 +89,19 @@ describe('Toast', () => {
   it('throws a helpful error outside the provider', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(render(<Trigger />)).rejects.toThrow('useToast must be used inside');
+  });
+});
+
+describe('splitLayoutClasses', () => {
+  it('keeps placement classes outside and styling classes on the pressable', () => {
+    expect(
+      splitLayoutClasses(
+        'flex-row self-start rounded-full bg-accent px-5 min-h-12 mt-2 w-full flex-1',
+      ),
+    ).toEqual({
+      layout: 'self-start mt-2 w-full flex-1',
+      visual: 'flex-row rounded-full bg-accent px-5 min-h-12',
+    });
+    expect(splitLayoutClasses(undefined)).toEqual({ layout: '', visual: '' });
   });
 });

@@ -1,10 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import {
-  GestureDetector,
-  GestureHandlerRootView,
-  usePanGesture,
-} from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -59,19 +55,22 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
     }
   }, [visible, reduceMotion, screenHeight, translateY]);
 
-  const pan = usePanGesture({
-    activeOffsetY: 8,
-    onUpdate: (event) => {
-      translateY.set(Math.max(0, event.translationY));
-    },
-    onDeactivate: (event) => {
-      if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) {
-        scheduleOnRN(onClose);
-      } else {
-        translateY.set(withSpring(0, motion.spring));
-      }
-    },
-  });
+  const pan = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetY(8)
+        .onUpdate((event) => {
+          translateY.set(Math.max(0, event.translationY));
+        })
+        .onEnd((event) => {
+          if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) {
+            scheduleOnRN(onClose);
+          } else {
+            translateY.set(withSpring(0, motion.spring));
+          }
+        }),
+    [onClose, translateY],
+  );
 
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.get() }] }));
   const backdropStyle = useAnimatedStyle(() => ({
