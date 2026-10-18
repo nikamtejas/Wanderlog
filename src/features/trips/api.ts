@@ -184,6 +184,11 @@ export function useDeleteTrip() {
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: tripKeys.detail(id) });
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
+        // The deleted trip's steps (and the world map). Literal key: steps/api imports this file.
+        queryClient.invalidateQueries({ queryKey: ['steps'] }),
+      ]),
   });
 }
