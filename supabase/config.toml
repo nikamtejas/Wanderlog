@@ -118,6 +118,17 @@ enabled = true
 # The maximum file size allowed (e.g. "5MB", "500KB").
 file_size_limit = "50MiB"
 
+# Local stand-ins for the Cloudflare R2 buckets (T-2.1). The r2-* Edge Functions talk to them
+# through the S3 protocol below; production uses R2 with the same bucket names.
+[storage.buckets.media-private]
+public = false
+file_size_limit = "50MiB"
+
+[storage.buckets.media-public]
+public = true
+file_size_limit = "50MiB"
+allowed_mime_types = ["image/jpeg"]
+
 # Uncomment to configure local storage buckets
 # [storage.buckets.images]
 # public = false

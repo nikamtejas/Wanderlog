@@ -95,14 +95,14 @@ isOneToOne: false
                   ]
                 },"media": {
                   Row: {
-                    "bucket": Database["public"]['Enums']["media_bucket"],"caption": string | null,"created_at": string,"duration_s": number | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string | null,"object_key": string,"owner_id": string,"step_id": string | null,"taken_at": string | null,"trip_id": string,"updated_at": string,"width": number | null
+                    "bucket": Database["public"]['Enums']["media_bucket"],"caption": string | null,"created_at": string,"duration_s": number | null,"external_url": string | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string | null,"object_key": string | null,"owner_id": string,"step_id": string | null,"taken_at": string | null,"trip_id": string,"updated_at": string,"width": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bucket"?: Database["public"]['Enums']["media_bucket"],"caption"?: string | null,"created_at"?: string,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime_type"?: string | null,"object_key": string,"owner_id"?: string,"step_id"?: string | null,"taken_at"?: string | null,"trip_id": string,"updated_at"?: string,"width"?: number | null
+                    "bucket"?: Database["public"]['Enums']["media_bucket"],"caption"?: string | null,"created_at"?: string,"duration_s"?: number | null,"external_url"?: string | null,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime_type"?: string | null,"object_key"?: string | null,"owner_id"?: string,"step_id"?: string | null,"taken_at"?: string | null,"trip_id": string,"updated_at"?: string,"width"?: number | null
                   }
                   Update: {
-                    "bucket"?: Database["public"]['Enums']["media_bucket"],"caption"?: string | null,"created_at"?: string,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime_type"?: string | null,"object_key"?: string,"owner_id"?: string,"step_id"?: string | null,"taken_at"?: string | null,"trip_id"?: string,"updated_at"?: string,"width"?: number | null
+                    "bucket"?: Database["public"]['Enums']["media_bucket"],"caption"?: string | null,"created_at"?: string,"duration_s"?: number | null,"external_url"?: string | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime_type"?: string | null,"object_key"?: string | null,"owner_id"?: string,"step_id"?: string | null,"taken_at"?: string | null,"trip_id"?: string,"updated_at"?: string,"width"?: number | null
                   }
                   Relationships: [
                     {

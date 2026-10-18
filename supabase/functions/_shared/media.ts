@@ -1,0 +1,84 @@
+// Pure rules shared by the r2-* functions. No imports, so the app's Jest tests can cover them too.
+
+export type MediaKind = 'photo' | 'video';
+export type MediaBucket = 'private' | 'public';
+export type TripVisibility = 'private' | 'followers' | 'selected' | 'public';
+
+/** Photos are uploaded in three sizes: lists, full screen, and the kept original. */
+export const PHOTO_FILES = ['sm.jpg', 'md.jpg', 'lg.jpg'] as const;
+
+export const VIDEO_TYPES: Record<string, string> = {
+  'video/mp4': 'video.mp4',
+  'video/quicktime': 'video.mov',
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isUuid = (value: unknown): value is string =>
+  typeof value === 'string' && UUID.test(value);
+
+/** The folder every file of one media item lives in; the database checks the same layout. */
+export function objectFolder(ownerId: string, tripId: string, mediaId: string): string {
+  return `${ownerId}/${tripId}/${mediaId}`;
+}
+
+/** File names inside the folder, from the media kind and type. */
+export function filesFor(kind: MediaKind, mimeType: string | null): string[] {
+  if (kind === 'photo') return [...PHOTO_FILES];
+  const file = mimeType ? VIDEO_TYPES[mimeType] : undefined;
+  if (!file) throw new Error(`Unsupported video type: ${mimeType}`);
+  return [file];
+}
+
+/**
+ * Only photos of public trips go to media-public, and the app strips their EXIF first.
+ * Videos always stay private: their location metadata can't be removed on the phone.
+ */
+export function chooseBucket(kind: MediaKind, visibility: TripVisibility): MediaBucket {
+  return kind === 'photo' && visibility === 'public' ? 'public' : 'private';
+}
+
+export type UploadRequest = { tripId: string; kind: MediaKind; contentType: string };
+
+/** Validates the r2-upload body; returns an error message or the parsed request. */
+export function parseUploadRequest(body: unknown): UploadRequest | string {
+  if (typeof body !== 'object' || body === null) return 'Body must be a JSON object';
+  const { tripId, kind, contentType } = body as Record<string, unknown>;
+  if (!isUuid(tripId)) return 'tripId must be a UUID';
+  if (kind === 'photo') {
+    // The app always re-encodes photos to JPEG, which is also what drops their EXIF.
+    if (contentType !== 'image/jpeg') return 'Photos must be image/jpeg';
+    return { tripId, kind, contentType };
+  }
+  if (kind === 'video') {
+    if (typeof contentType !== 'string' || !(contentType in VIDEO_TYPES)) {
+      return 'Videos must be video/mp4 or video/quicktime';
+    }
+    return { tripId, kind, contentType };
+  }
+  return 'kind must be photo or video';
+}
+
+export const MAX_VIEW_IDS = 100;
+
+export type MediaRequest =
+  | { action: 'view'; mediaIds: string[] }
+  | { action: 'delete'; mediaId: string };
+
+/** Validates the r2-media body; returns an error message or the parsed request. */
+export function parseMediaRequest(body: unknown): MediaRequest | string {
+  if (typeof body !== 'object' || body === null) return 'Body must be a JSON object';
+  const { action, mediaIds, mediaId } = body as Record<string, unknown>;
+  if (action === 'view') {
+    if (!Array.isArray(mediaIds) || mediaIds.length === 0 || mediaIds.length > MAX_VIEW_IDS) {
+      return `mediaIds must be 1–${MAX_VIEW_IDS} UUIDs`;
+    }
+    if (!mediaIds.every(isUuid)) return 'mediaIds must be UUIDs';
+    return { action, mediaIds: [...new Set(mediaIds)] };
+  }
+  if (action === 'delete') {
+    if (!isUuid(mediaId)) return 'mediaId must be a UUID';
+    return { action, mediaId };
+  }
+  return 'action must be view or delete';
+}

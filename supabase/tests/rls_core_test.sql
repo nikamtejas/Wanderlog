@@ -34,7 +34,7 @@ values ('aaaaaaaa-0000-4000-8000-000000000002', '11111111-1111-4111-8111-1111111
 
 insert into public.media (owner_id, trip_id, step_id, kind, object_key)
 values ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002',
-        'cccccccc-0000-4000-8000-000000000002', 'photo', 'rls-test/photo.jpg');
+        'cccccccc-0000-4000-8000-000000000002', 'photo', '11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000002/rls-test');
 
 insert into public.expenses (trip_id, payer_id, amount, currency)
 values ('aaaaaaaa-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 10, 'EUR');
