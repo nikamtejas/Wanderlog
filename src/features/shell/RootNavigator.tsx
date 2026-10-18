@@ -1,0 +1,43 @@
+import { Stack } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+
+import { useTheme } from '@/components/ui';
+import { strings } from '@/lib/strings';
+
+import { useAuth } from '../auth/AuthProvider';
+import { useOnboarding } from '../onboarding/OnboardingProvider';
+
+/**
+ * Logged-out users can only reach onboarding and auth; logged-in users only the app.
+ * When the session changes, Expo Router leaves the now-protected screen and
+ * `app/index.tsx` sends the user to the right place.
+ */
+export function RootNavigator() {
+  const { colors } = useTheme();
+  const { session, isLoading: authLoading } = useAuth();
+  const { isLoading: onboardingLoading } = useOnboarding();
+  const signedIn = session !== null;
+
+  if (authLoading || onboardingLoading) {
+    return (
+      <View className="flex-1 items-center justify-center bg-canvas">
+        <ActivityIndicator color={colors.accent} accessibilityLabel={strings.ui.loading} />
+      </View>
+    );
+  }
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
+      <Stack.Screen name="index" />
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(onboarding)" />
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="create" options={{ presentation: 'modal' }} />
+      </Stack.Protected>
+      <Stack.Screen name="dev/ui" />
+    </Stack>
+  );
+}

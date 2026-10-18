@@ -27,7 +27,13 @@
       "expo-router",
       "expo-font",
       "expo-image",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Wanderlog uses your location to add the places you visit to your trips."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
