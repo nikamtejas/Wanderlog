@@ -1,0 +1,340 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "expenses": {
+                  Row: {
+                    "amount": number,"amount_home": number | null,"category": Database["public"]['Enums']["expense_category"],"created_at": string,"currency": string,"fx_rate": number | null,"home_currency": string,"id": string,"note": string | null,"payer_id": string,"spent_at": string,"step_id": string | null,"trip_day_id": string | null,"trip_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"amount_home"?: number | null,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"currency": string,"fx_rate"?: number | null,"home_currency": string,"id"?: string,"note"?: string | null,"payer_id"?: string,"spent_at"?: string,"step_id"?: string | null,"trip_day_id"?: string | null,"trip_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"amount_home"?: number | null,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"currency"?: string,"fx_rate"?: number | null,"home_currency"?: string,"id"?: string,"note"?: string | null,"payer_id"?: string,"spent_at"?: string,"step_id"?: string | null,"trip_day_id"?: string | null,"trip_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expenses_payer_id_fkey"
+      columns: ["payer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_trip_id_step_id_fkey"
+      columns: ["trip_id","step_id"]
+isOneToOne: false
+      referencedRelation: "steps"
+      referencedColumns: ["trip_id","id"]
+    },{
+      foreignKeyName: "expenses_trip_id_trip_day_id_fkey"
+      columns: ["trip_id","trip_day_id"]
+isOneToOne: false
+      referencedRelation: "trip_days"
+      referencedColumns: ["trip_id","id"]
+    }
+                  ]
+                },"media": {
+                  Row: {
+                    "bucket": Database["public"]['Enums']["media_bucket"],"caption": string | null,"created_at": string,"duration_s": number | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string | null,"object_key": string,"owner_id": string,"step_id": string | null,"taken_at": string | null,"trip_id": string,"updated_at": string,"width": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bucket"?: Database["public"]['Enums']["media_bucket"],"caption"?: string | null,"created_at"?: string,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["media_kind"],"mime_type"?: string | null,"object_key": string,"owner_id"?: string,"step_id"?: string | null,"taken_at"?: string | null,"trip_id": string,"updated_at"?: string,"width"?: number | null
+                  }
+                  Update: {
+                    "bucket"?: Database["public"]['Enums']["media_bucket"],"caption"?: string | null,"created_at"?: string,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["media_kind"],"mime_type"?: string | null,"object_key"?: string,"owner_id"?: string,"step_id"?: string | null,"taken_at"?: string | null,"trip_id"?: string,"updated_at"?: string,"width"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "media_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "media_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "media_trip_id_step_id_fkey"
+      columns: ["trip_id","step_id"]
+isOneToOne: false
+      referencedRelation: "steps"
+      referencedColumns: ["trip_id","id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "avatar_url": string | null,"bio": string | null,"created_at": string,"display_name": string | null,"home_currency": string,"id": string,"updated_at": string,"username": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"home_currency"?: string,"id": string,"updated_at"?: string,"username"?: string | null
+                  }
+                  Update: {
+                    "avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"home_currency"?: string,"id"?: string,"updated_at"?: string,"username"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"route_points": {
+                  Row: {
+                    "accuracy_m": number | null,"altitude_m": number | null,"id": number,"location": unknown,"recorded_at": string,"trip_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"altitude_m"?: number | null,"id"?: never,"location": unknown,"recorded_at": string,"trip_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"altitude_m"?: number | null,"id"?: never,"location"?: unknown,"recorded_at"?: string,"trip_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "route_points_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "route_points_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"steps": {
+                  Row: {
+                    "arrived_at": string,"author_id": string,"country_code": string | null,"created_at": string,"departed_at": string | null,"id": string,"location": unknown,"location_precision": Database["public"]['Enums']["location_precision"],"place_name": string | null,"publish_after": string | null,"story": string | null,"title": string | null,"trip_day_id": string | null,"trip_id": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"] | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arrived_at": string,"author_id"?: string,"country_code"?: string | null,"created_at"?: string,"departed_at"?: string | null,"id"?: string,"location": unknown,"location_precision"?: Database["public"]['Enums']["location_precision"],"place_name"?: string | null,"publish_after"?: string | null,"story"?: string | null,"title"?: string | null,"trip_day_id"?: string | null,"trip_id": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"] | null
+                  }
+                  Update: {
+                    "arrived_at"?: string,"author_id"?: string,"country_code"?: string | null,"created_at"?: string,"departed_at"?: string | null,"id"?: string,"location"?: unknown,"location_precision"?: Database["public"]['Enums']["location_precision"],"place_name"?: string | null,"publish_after"?: string | null,"story"?: string | null,"title"?: string | null,"trip_day_id"?: string | null,"trip_id"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "steps_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "steps_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "steps_trip_id_trip_day_id_fkey"
+      columns: ["trip_id","trip_day_id"]
+isOneToOne: false
+      referencedRelation: "trip_days"
+      referencedColumns: ["trip_id","id"]
+    }
+                  ]
+                },"trip_days": {
+                  Row: {
+                    "created_at": string,"date": string,"day_number": number,"id": string,"title": string | null,"trip_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"date": string,"day_number": number,"id"?: string,"title"?: string | null,"trip_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"date"?: string,"day_number"?: number,"id"?: string,"title"?: string | null,"trip_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_days_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"trips": {
+                  Row: {
+                    "created_at": string,"description": string | null,"end_date": string | null,"id": string,"owner_id": string,"start_date": string,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"owner_id"?: string,"start_date": string,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"owner_id"?: string,"start_date"?: string,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trips_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            [_ in never]: never
+          }
+          Enums: {
+            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"other","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","visibility": "public"|"followers"|"selected"|"private"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "other"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"visibility": ["public", "followers", "selected", "private"]
+          }
+        }
+} as const

@@ -4,3 +4,4 @@ dist
 ios
 android
 *.md
+src/types/database.ts
