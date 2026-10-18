@@ -22,12 +22,12 @@ describe('palette', () => {
 describe('cssColorVariables', () => {
   it('names variables in kebab-case for tailwind.config.js', () => {
     const vars = cssColorVariables('light');
-    expect(vars['--color-canvas']).toBe('250 247 242');
+    expect(vars['--color-canvas']).toBe('251 247 240');
     expect(vars['--color-surface-muted']).toBe(hexToRgbChannels(palette.light.surfaceMuted));
     expect(vars['--color-on-accent']).toBe('255 255 255');
   });
 
   it('switches values with the color scheme', () => {
-    expect(cssColorVariables('dark')['--color-canvas']).toBe('23 20 18');
+    expect(cssColorVariables('dark')['--color-canvas']).toBe('18 23 20');
   });
 });

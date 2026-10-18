@@ -17,35 +17,35 @@ export type Palette = {
   scrim: string;
 };
 
-// "Sand & Terracotta": warm neutrals + one terracotta accent.
+// "Forest Cabin": warm cream neutrals + one deep pine accent. Cozy, calm, outdoorsy.
 // Text/background pairs meet WCAG AA (4.5:1) for body text.
 export const palette: Record<ColorScheme, Palette> = {
   light: {
-    canvas: '#FAF7F2',
+    canvas: '#FBF7F0',
     surface: '#FFFFFF',
-    surfaceMuted: '#F1ECE4',
-    ink: '#2B2622',
-    inkMuted: '#7A6F66',
-    line: '#E8E1D8',
-    accent: '#B5502F',
-    accentSoft: '#F6E4DC',
+    surfaceMuted: '#F2EDE3',
+    ink: '#26302A',
+    inkMuted: '#66705F',
+    line: '#E5DFD3',
+    accent: '#2F6B4F',
+    accentSoft: '#E3EFE7',
     onAccent: '#FFFFFF',
     danger: '#B42318',
-    success: '#2F7D4F',
-    scrim: '#171412',
+    success: '#3B7A57',
+    scrim: '#121714',
   },
   dark: {
-    canvas: '#171412',
-    surface: '#221E1B',
-    surfaceMuted: '#2C2724',
-    ink: '#F3EEE8',
-    inkMuted: '#A89D93',
-    line: '#35302B',
-    accent: '#E07A5A',
-    accentSoft: '#3A2620',
-    onAccent: '#1A1310',
+    canvas: '#121714',
+    surface: '#1B221D',
+    surfaceMuted: '#243029',
+    ink: '#EEF2EC',
+    inkMuted: '#A0AA9C',
+    line: '#2E3A32',
+    accent: '#6CC093',
+    accentSoft: '#1E3328',
+    onAccent: '#0F1712',
     danger: '#F97066',
-    success: '#6CC08B',
+    success: '#7FD1A0',
     scrim: '#000000',
   },
 };
@@ -59,9 +59,9 @@ export type ShadowLevel = 'sm' | 'md' | 'lg';
 // Warm-tinted shadows in light mode; dark mode leans on borders and deeper shadows.
 export const shadows: Record<ColorScheme, Record<ShadowLevel, string>> = {
   light: {
-    sm: '0px 1px 2px rgba(43, 38, 34, 0.06)',
-    md: '0px 4px 14px rgba(43, 38, 34, 0.08)',
-    lg: '0px 12px 32px rgba(43, 38, 34, 0.14)',
+    sm: '0px 1px 2px rgba(38, 48, 42, 0.06)',
+    md: '0px 4px 14px rgba(38, 48, 42, 0.08)',
+    lg: '0px 12px 32px rgba(38, 48, 42, 0.14)',
   },
   dark: {
     sm: '0px 1px 2px rgba(0, 0, 0, 0.40)',

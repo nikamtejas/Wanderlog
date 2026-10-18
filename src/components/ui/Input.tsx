@@ -42,7 +42,8 @@ export function Input({ label, hint, error, icon, onFocus, onBlur, ref, ...rest 
             onBlur?.(event);
           }}
           className="flex-1 py-3 text-ink"
-          style={typeScale.body}
+          // No lineHeight here: on iOS it pushes TextInput text below the centre.
+          style={{ fontFamily: typeScale.body.fontFamily, fontSize: typeScale.body.fontSize }}
           {...rest}
         />
       </View>
