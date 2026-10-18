@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,9 +7,9 @@ import { strings } from '@/lib/strings';
 
 const t = strings.add;
 
-const options: { icon: IconName; title: string; body: string }[] = [
-  { icon: 'map-outline', title: t.newTrip, body: t.newTripBody },
-  { icon: 'location-outline', title: t.step, body: t.stepBody },
+const options: { icon: IconName; title: string; body: string; href?: Href }[] = [
+  { icon: 'map-outline', title: t.newTrip, body: t.newTripBody, href: '/trips/new' },
+  { icon: 'location-outline', title: t.step, body: t.stepBody, href: '/steps/new' },
   { icon: 'book-outline', title: t.diary, body: t.diaryBody },
   { icon: 'wallet-outline', title: t.expense, body: t.expenseBody },
 ];
@@ -35,7 +35,12 @@ export function CreateScreen() {
           <Card
             key={option.title}
             accessibilityLabel={`${option.title}. ${option.body}`}
-            onPress={() => toast.show({ message: strings.common.comingSoon })}
+            onPress={() => {
+              const { href } = option;
+              // Replace this sheet with the form, so closing the form returns to the app.
+              if (href) router.replace(href);
+              else toast.show({ message: strings.common.comingSoon });
+            }}
           >
             <View className="flex-row items-center gap-4">
               <View className="h-12 w-12 items-center justify-center rounded-full bg-accent-soft">

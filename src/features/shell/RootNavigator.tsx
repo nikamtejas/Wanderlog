@@ -36,6 +36,11 @@ export function RootNavigator() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="create" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="trips/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="trips/[tripId]/index" />
+        <Stack.Screen name="trips/[tripId]/edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="steps/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="steps/[stepId]" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Screen name="dev/ui" />
     </Stack>

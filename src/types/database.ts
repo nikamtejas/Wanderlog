@@ -211,7 +211,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "ensure_trip_day":
+{ Args: { "p_date": string,"p_trip_id": string }; Returns: string
+                           }
           }
           Enums: {
             "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"other","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","visibility": "public"|"followers"|"selected"|"private"
