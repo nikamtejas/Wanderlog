@@ -18,6 +18,8 @@ export type AiRequest = {
   tone: AiTone;
   /** What the user has typed so far (not saved yet). */
   notes: string;
+  /** The phone's offset from UTC (e.g. 120 for Lisbon in summer), so times read as local. */
+  utcOffsetMinutes: number;
 };
 
 export type Draft = { title: string | null; body: string; hashtags: string[] };
@@ -36,22 +38,37 @@ const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is
 /** Validates the ai-write body; returns an error message or the parsed request. */
 export function parseAiRequest(body: unknown): AiRequest | string {
   if (typeof body !== 'object' || body === null) return 'Body must be a JSON object';
-  const { target, output, tone, notes = '' } = body as Record<string, unknown>;
+  const {
+    target,
+    output,
+    tone,
+    notes = '',
+    utcOffsetMinutes = 0,
+  } = body as Record<string, unknown>;
   if (!isOneOf(OUTPUTS, output)) return `output must be one of ${OUTPUTS.join(', ')}`;
   if (!isOneOf(TONES, tone)) return `tone must be one of ${TONES.join(', ')}`;
   if (typeof notes !== 'string' || notes.length > MAX_NOTES) {
     return `notes must be text up to ${MAX_NOTES} characters`;
   }
+  // Real offsets run from UTC−12 to UTC+14.
+  if (
+    typeof utcOffsetMinutes !== 'number' ||
+    !Number.isInteger(utcOffsetMinutes) ||
+    Math.abs(utcOffsetMinutes) > 14 * 60
+  ) {
+    return 'utcOffsetMinutes must be a whole number of minutes between -840 and 840';
+  }
   if (typeof target !== 'object' || target === null) return 'target is required';
+  const base = { output, tone, notes, utcOffsetMinutes };
   const t = target as Record<string, unknown>;
   if (t.type === 'step' && isUuid(t.stepId)) {
-    return { target: { type: 'step', stepId: t.stepId }, output, tone, notes };
+    return { target: { type: 'step', stepId: t.stepId }, ...base };
   }
   if (t.type === 'day' && isUuid(t.tripId) && typeof t.date === 'string' && DATE.test(t.date)) {
-    return { target: { type: 'day', tripId: t.tripId, date: t.date }, output, tone, notes };
+    return { target: { type: 'day', tripId: t.tripId, date: t.date }, ...base };
   }
   if (t.type === 'trip' && isUuid(t.tripId)) {
-    return { target: { type: 'trip', tripId: t.tripId }, output, tone, notes };
+    return { target: { type: 'trip', tripId: t.tripId }, ...base };
   }
   return 'target must be a step, day or trip with valid ids';
 }
@@ -92,6 +109,13 @@ const toneSpecs: Record<AiTone, string> = {
 const line = (label: string, value: string | null | undefined) =>
   value && value.trim() ? `${label}: ${value.trim()}` : null;
 
+/** '2026-10-14T09:30:00+00:00' at +120 → '2026-10-14 11:30'. The server runs in UTC. */
+export function localTime(iso: string, utcOffsetMinutes: number): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return iso.slice(0, 16).replace('T', ' ');
+  return new Date(ms + utcOffsetMinutes * 60_000).toISOString().slice(0, 16).replace('T', ' ');
+}
+
 /** The system and user messages for one request. Same text for every provider. */
 export function buildPrompt(
   context: AiContext,
@@ -109,7 +133,7 @@ export function buildPrompt(
   const steps = context.steps.slice(0, MAX_STEPS_IN_PROMPT).map((step, index) => {
     const name = [step.title, step.place, step.country].filter(Boolean).join(', ') || 'A stop';
     const story = step.story?.trim() ? ` — notes: ${step.story.trim()}` : '';
-    return `${index + 1}. ${step.arrivedAt.slice(0, 16).replace('T', ' ')} ${name}${story}`;
+    return `${index + 1}. ${localTime(step.arrivedAt, request.utcOffsetMinutes)} ${name}${story}`;
   });
 
   const user = [
@@ -174,8 +198,31 @@ export function parseDraft(text: string, output: AiOutput): Draft | null {
   };
 }
 
-/** Which provider writes for which tier. */
-export const providerFor = (tier: AiTier) => (tier === 'premium' ? 'gemini' : 'groq');
+export type AiProvider = 'groq' | 'gemini';
+
+/**
+ * Which provider writes for which tier: Premium gets Gemini, everyone else Groq.
+ * Without a Gemini key (e.g. before Premium launches) Premium falls back to Groq.
+ */
+export function providerFor(tier: AiTier, hasGeminiKey: boolean): AiProvider {
+  return tier === 'premium' && hasGeminiKey ? 'gemini' : 'groq';
+}
+
+/** Groq defaults: only the vision model reads photos; the text model writes better prose. */
+export const GROQ_VISION_MODEL = 'qwen/qwen3.8-27b';
+export const GROQ_TEXT_MODEL = 'openai/gpt-oss-120b';
+export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+/**
+ * The Groq model for a request. Text-only models reject images, so requests with photos
+ * always use the vision model; GROQ_MODEL / GROQ_VISION_MODEL secrets override the defaults.
+ */
+export function groqModelFor(
+  hasPhotos: boolean,
+  env: { textModel?: string; visionModel?: string },
+): string {
+  return hasPhotos ? env.visionModel || GROQ_VISION_MODEL : env.textModel || GROQ_TEXT_MODEL;
+}
 
 const TEMPERATURE: Record<AiTone, number> = {
   casual: 0.8,
@@ -184,13 +231,39 @@ const TEMPERATURE: Record<AiTone, number> = {
   funny: 0.9,
 };
 
+/**
+ * Reply budget per output type. Reasoning models (gpt-oss) spend part of it thinking,
+ * so a blog needs much more room than a caption or the JSON gets cut off.
+ */
+export const MAX_REPLY_TOKENS: Record<AiOutput, number> = {
+  caption: 1200,
+  diary: 2500,
+  blog: 5000,
+  vlog: 2500,
+};
+
+/** gpt-oss models think before answering; writing needs little of that. */
+const isReasoningModel = (model: string) => model.startsWith('openai/gpt-oss');
+
+type GroqRequestOptions = {
+  model: string;
+  prompt: { system: string; user: string };
+  photos: string[];
+  tone: AiTone;
+  output: AiOutput;
+  /** Strict JSON mode. The retry after a rejected JSON reply turns it off. */
+  jsonMode: boolean;
+};
+
 /** Groq's OpenAI-compatible chat request. Photos are base64 JPEG data URLs. */
-export function groqRequestBody(
-  model: string,
-  prompt: { system: string; user: string },
-  photos: string[],
-  tone: AiTone,
-) {
+export function groqRequestBody({
+  model,
+  prompt,
+  photos,
+  tone,
+  output,
+  jsonMode,
+}: GroqRequestOptions) {
   const images = photos.slice(0, MAX_PHOTOS).map((base64) => ({
     type: 'image_url',
     image_url: { url: `data:image/jpeg;base64,${base64}` },
@@ -198,8 +271,9 @@ export function groqRequestBody(
   return {
     model,
     temperature: TEMPERATURE[tone],
-    max_completion_tokens: 1500,
-    response_format: { type: 'json_object' },
+    max_completion_tokens: MAX_REPLY_TOKENS[output],
+    ...(isReasoningModel(model) ? { reasoning_effort: 'low' } : {}),
+    ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
     messages: [
       { role: 'system', content: prompt.system },
       { role: 'user', content: [{ type: 'text', text: prompt.user }, ...images] },
@@ -218,6 +292,7 @@ export function geminiRequestBody(
   prompt: { system: string; user: string },
   photos: string[],
   tone: AiTone,
+  output: AiOutput,
 ) {
   return {
     systemInstruction: { parts: [{ text: prompt.system }] },
@@ -234,7 +309,7 @@ export function geminiRequestBody(
     ],
     generationConfig: {
       temperature: TEMPERATURE[tone],
-      maxOutputTokens: 1500,
+      maxOutputTokens: MAX_REPLY_TOKENS[output],
       responseMimeType: 'application/json',
     },
   };
@@ -247,3 +322,7 @@ export function readGeminiText(json: unknown): string | null {
   const text = parts.map((part) => (typeof part.text === 'string' ? part.text : '')).join('');
   return text || null;
 }
+
+/** Groq rejects replies that aren't valid JSON in strict mode; we then retry without it. */
+export const isGroqJsonRejection = (status: number, body: string) =>
+  status === 400 && body.includes('json_validate_failed');
