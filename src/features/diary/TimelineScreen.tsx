@@ -7,6 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState, Icon, PressableScale, Skeleton, Text, useTheme } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
+import { SuggestButton } from '../ai/components/SuggestButton';
+import { useSaveTripDescription } from '../ai/api';
+
 import { useTripSteps } from '../steps/api';
 import { groupStepsByDay } from '../steps/grouping';
 import { ScreenHeader } from '../trips/components/ScreenHeader';
@@ -47,6 +50,7 @@ export function TimelineScreen({ tripId }: { tripId: string }) {
 function Timeline({ trip }: { trip: Trip }) {
   const stepsQuery = useTripSteps(trip.id);
   const entries = useDiaryEntries(trip.id);
+  const saveDescription = useSaveTripDescription();
   const today = toISODate(new Date());
 
   const items = useMemo(() => {
@@ -79,6 +83,21 @@ function Timeline({ trip }: { trip: Trip }) {
           void stepsQuery.fetchNextPage();
         }
       }}
+      ListHeaderComponent={
+        <View className="flex-row items-center justify-between gap-3 pt-2">
+          <Text variant="caption" tone="muted" className="flex-1">
+            {trip.description ?? trip.title}
+          </Text>
+          <SuggestButton
+            target={{ type: 'trip', tripId: trip.id }}
+            outputs={['blog', 'vlog', 'caption']}
+            notes={trip.description ?? ''}
+            maxLength={2000}
+            applyLabel={strings.ai.useTrip}
+            onApply={(description) => saveDescription.mutateAsync({ tripId: trip.id, description })}
+          />
+        </View>
+      }
       ListEmptyComponent={
         <View className="gap-3" accessible accessibilityLabel={strings.ui.loading}>
           <Skeleton height={48} radius={12} />
