@@ -10,6 +10,7 @@ import { signOut } from '../auth/api';
 import { useAuth } from '../auth/AuthProvider';
 import { authErrorMessage } from '../auth/errors';
 import { useOnboarding } from '../onboarding/OnboardingProvider';
+import { SocialCard } from '../social/components/SocialCard';
 
 const t = strings.profile;
 
@@ -60,6 +61,7 @@ export function ProfileScreen() {
             </View>
           </View>
         </Card>
+        {user ? <SocialCard userId={user.id} /> : null}
         <Button
           label={signingOut ? t.signingOut : t.signOut}
           icon="log-out-outline"

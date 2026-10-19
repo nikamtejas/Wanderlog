@@ -119,6 +119,58 @@ isOneToOne: false
       referencedColumns: ["trip_id","id"]
     }
                   ]
+                },"follows_trips": {
+                  Row: {
+                    "accepted_at": string | null,"created_at": string,"status": Database["public"]['Enums']["follow_status"],"trip_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"created_at"?: string,"status"?: Database["public"]['Enums']["follow_status"],"trip_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"created_at"?: string,"status"?: Database["public"]['Enums']["follow_status"],"trip_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "follows_trips_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "follows_trips_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"follows_users": {
+                  Row: {
+                    "accepted_at": string | null,"created_at": string,"followee_id": string,"follower_id": string,"status": Database["public"]['Enums']["follow_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"created_at"?: string,"followee_id": string,"follower_id"?: string,"status"?: Database["public"]['Enums']["follow_status"]
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"created_at"?: string,"followee_id"?: string,"follower_id"?: string,"status"?: Database["public"]['Enums']["follow_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "follows_users_followee_id_fkey"
+      columns: ["followee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "follows_users_follower_id_fkey"
+      columns: ["follower_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"hidden_zones": {
                   Row: {
                     "center": unknown,"created_at": string,"id": string,"name": string,"owner_id": string,"radius_m": number
@@ -199,14 +251,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"bio": string | null,"created_at": string,"display_name": string | null,"home_currency": string,"id": string,"updated_at": string,"username": string | null
+                    "avatar_url": string | null,"bio": string | null,"created_at": string,"display_name": string | null,"home_currency": string,"id": string,"is_private": boolean,"updated_at": string,"username": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"home_currency"?: string,"id": string,"updated_at"?: string,"username"?: string | null
+                    "avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"home_currency"?: string,"id": string,"is_private"?: boolean,"updated_at"?: string,"username"?: string | null
                   }
                   Update: {
-                    "avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"home_currency"?: string,"id"?: string,"updated_at"?: string,"username"?: string | null
+                    "avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"home_currency"?: string,"id"?: string,"is_private"?: boolean,"updated_at"?: string,"username"?: string | null
                   }
                   Relationships: [
                     
@@ -443,6 +495,11 @@ isOneToOne: false
 "ensure_trip_day":
 { Args: { "p_date": string,"p_trip_id": string }; Returns: string
                            },
+"follow_counts":
+{ Args: { "p_user_id": string }; Returns: {
+              "followers": number,"following": number,"requests": number
+            }[]
+                           },
 "media_bucket_moves":
 { Args: { "p_limit"?: number }; Returns: {
               "from_bucket": Database["public"]['Enums']["media_bucket"],"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string,"object_key": string,"to_bucket": Database["public"]['Enums']["media_bucket"]
@@ -456,7 +513,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","visibility": "public"|"followers"|"selected"|"private"
+            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","follow_status": "pending"|"accepted","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","visibility": "public"|"followers"|"selected"|"private"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -576,7 +633,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"visibility": ["public", "followers", "selected", "private"]
+            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"follow_status": ["pending", "accepted"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"visibility": ["public", "followers", "selected", "private"]
           }
         }
 } as const
