@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "diary_entries": {
+            "ai_usage": {
+                  Row: {
+                    "count": number,"day": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "count"?: number,"day"?: string,"user_id": string
+                  }
+                  Update: {
+                    "count"?: number,"day"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"diary_entries": {
                   Row: {
                     "author_id": string,"body": string,"created_at": string,"id": string,"trip_day_id": string,"trip_id": string,"updated_at": string
                   }
@@ -417,7 +437,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "ensure_trip_day":
+            "claim_ai_credit":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ensure_trip_day":
 { Args: { "p_date": string,"p_trip_id": string }; Returns: string
                            },
 "media_bucket_moves":
@@ -427,6 +450,9 @@ isOneToOne: false
                            },
 "photo_upload_bucket":
 { Args: { "p_step_id"?: string,"p_trip_id": string }; Returns: Database["public"]['Enums']["media_bucket"]
+                           },
+"refund_ai_credit":
+{ Args: { "p_user_id": string }; Returns: undefined
                            }
           }
           Enums: {
