@@ -43,14 +43,22 @@ export function DiaryScreen({ tripId, initialDate }: DiaryScreenProps) {
         leadingLabel={t.back}
         title={trip.data?.title ?? t.title}
         trailing={
-          <IconButton
-            icon="list-outline"
-            variant="plain"
-            accessibilityLabel={t.openTimeline}
-            onPress={() =>
-              router.push({ pathname: '/trips/[tripId]/timeline', params: { tripId } })
-            }
-          />
+          <View className="flex-row">
+            <IconButton
+              icon="film-outline"
+              variant="plain"
+              accessibilityLabel={strings.story.openStory}
+              onPress={() => router.push({ pathname: '/trips/[tripId]/story', params: { tripId } })}
+            />
+            <IconButton
+              icon="list-outline"
+              variant="plain"
+              accessibilityLabel={t.openTimeline}
+              onPress={() =>
+                router.push({ pathname: '/trips/[tripId]/timeline', params: { tripId } })
+              }
+            />
+          </View>
         }
       />
       {trip.isLoading ? (
