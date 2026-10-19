@@ -30,9 +30,15 @@ async function put(url: string, body: Uint8Array, contentType: string) {
   if (!response.ok) throw new MediaError('upload');
 }
 
-async function requestTicket(tripId: string, kind: MediaKind, contentType: string) {
+async function requestTicket(
+  tripId: string,
+  stepId: string | null,
+  kind: MediaKind,
+  contentType: string,
+) {
+  // The step matters: a photo of a private, delayed or zoned step never goes to media-public.
   const { data, error } = await supabase.functions.invoke<UploadTicket>('r2-upload', {
-    body: { tripId, kind, contentType },
+    body: { tripId, stepId, kind, contentType },
   });
   if (error || !data) throw error ?? new MediaError('upload');
   return data;
@@ -65,13 +71,17 @@ export type UploadedFile = {
 };
 
 /** Uploads one picked photo or video to R2. The caller then inserts the media row. */
-export async function uploadAsset(tripId: string, asset: ImagePickerAsset): Promise<UploadedFile> {
+export async function uploadAsset(
+  tripId: string,
+  stepId: string | null,
+  asset: ImagePickerAsset,
+): Promise<UploadedFile> {
   if (asset.type === 'video') {
     const mimeType = asset.mimeType ?? 'video/mp4';
     if (!VIDEO_TYPES.has(mimeType)) throw new MediaError('unsupported');
     if ((asset.fileSize ?? 0) > MAX_VIDEO_BYTES) throw new MediaError('tooLarge');
     const bytes = await readBytes(asset.uri);
-    const ticket = await requestTicket(tripId, 'video', mimeType);
+    const ticket = await requestTicket(tripId, stepId, 'video', mimeType);
     // Videos always land in media-private (the server decides); their metadata stays as is.
     await put(ticket.files[0]!.url, bytes, mimeType);
     return {
@@ -85,7 +95,7 @@ export async function uploadAsset(tripId: string, asset: ImagePickerAsset): Prom
   }
 
   const files = await photoFiles(asset);
-  const ticket = await requestTicket(tripId, 'photo', 'image/jpeg');
+  const ticket = await requestTicket(tripId, stepId, 'photo', 'image/jpeg');
   const urls = new Map(ticket.files.map((file) => [file.name, file.url]));
   await Promise.all(
     files.map((file) => {

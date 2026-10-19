@@ -10,6 +10,8 @@ import {
 } from '@/lib/infinitePages';
 import { supabase } from '@/lib/supabase';
 
+import { syncMediaBuckets } from '../media/sync';
+
 import type { Trip, TripInput } from './types';
 
 const PAGE_SIZE = 20;
@@ -160,6 +162,8 @@ export function useUpdateTrip() {
       queryClient.setQueryData(tripKeys.list(), context?.previousList);
       queryClient.setQueryData(tripKeys.detail(id), context?.previousDetail);
     },
+    // Visibility may have changed: move photos in or out of media-public.
+    onSuccess: () => void syncMediaBuckets(),
     onSettled: () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
   });
 }

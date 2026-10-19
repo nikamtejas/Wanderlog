@@ -138,10 +138,10 @@ describe('resizeFor', () => {
 describe('r2 function rules', () => {
   const tripId = '4e6e91eb-5d88-4cd4-b8fa-3113a94d5f89';
 
-  it('sends only photos of public trips to the public bucket', () => {
-    expect(chooseBucket('photo', 'public')).toBe('public');
-    expect(chooseBucket('photo', 'followers')).toBe('private');
-    expect(chooseBucket('video', 'public')).toBe('private');
+  it('sends only photos the database allows to the public bucket, never videos', () => {
+    expect(chooseBucket('photo', true)).toBe('public');
+    expect(chooseBucket('photo', false)).toBe('private');
+    expect(chooseBucket('video', true)).toBe('private');
   });
 
   it('keeps files in the owner and trip folder', () => {
@@ -151,6 +151,7 @@ describe('r2 function rules', () => {
   it('validates upload and media requests', () => {
     expect(parseUploadRequest({ tripId, kind: 'photo', contentType: 'image/jpeg' })).toEqual({
       tripId,
+      stepId: null,
       kind: 'photo',
       contentType: 'image/jpeg',
     });
@@ -167,6 +168,10 @@ describe('r2 function rules', () => {
     expect(parseMediaRequest({ action: 'view', mediaIds: new Array(101).fill(tripId) })).toEqual(
       expect.any(String),
     );
+    expect(
+      parseUploadRequest({ tripId, stepId: 'x', kind: 'photo', contentType: 'image/jpeg' }),
+    ).toEqual(expect.any(String));
+    expect(parseMediaRequest({ action: 'sync' })).toEqual({ action: 'sync' });
     expect(parseMediaRequest({ action: 'drop' })).toEqual(expect.any(String));
   });
 });

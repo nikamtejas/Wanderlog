@@ -10,7 +10,9 @@ phone ──(4) insert media row (RLS + key checks) ──────▶ Postgr
 ```
 
 - **Keys:** `<owner_id>/<trip_id>/<media_id>/sm.jpg|md.jpg|lg.jpg` (400 / 1200 / 2048 px), or `/video.mp4|mov`. The database rejects rows whose key isn't in the owner's own trip folder.
-- **Buckets:** photos of **public** trips go to `media-public` (served by URL); everything else, and **every video**, goes to `media-private` (signed GET URLs, 1 hour).
+- **Buckets:** only photos a stranger may see right now go to `media-public` (served by URL): public trip, public step and photo, published (`publish_after` passed), outside hidden zones. The database decides (`photo_upload_bucket`). Everything else, and **every video**, goes to `media-private` (signed GET URLs, 1 hour).
+- **Privacy changes:** after a trip or step is saved, the app calls `r2-media` with `sync`, which moves photos between buckets (`media_bucket_moves`, photos leaving `media-public` first: copy, switch the row, delete the old files).
+- **Who sees what:** `r2-media` view reads through the `shared_media` view, so other people only get links for media their privacy settings allow (T-2.2).
 - **Location privacy (rule 4):** photos are re-encoded on the phone, and `stripJpegMetadata` removes any Exif/XMP/IPTC segment before upload, so no GPS reaches R2. EXIF date + GPS is read on the phone only, to suggest the right step. Videos can't be cleaned on the phone, so they never go public.
 - **YouTube:** stored as a link (`external_url`), no file.
 
@@ -51,6 +53,7 @@ If your Wi-Fi IP changes, update both `.env` files and restart `functions serve`
 
 ## Known limits (follow-ups)
 
-- If a trip is changed from public to private later, its photos stay in `media-public` (unguessable URLs). T-2.2 moves them.
+- `sync` runs from the app right after a change. If the phone is offline then, photos stay in the old bucket until the next sync. A scheduled server-side sync (pg_cron) can close that gap later.
+- Photos of a delayed step stay in `media-private` after the delay passes (served by signed URL) until the next sync.
 - An upload that fails after the files are stored leaves orphan files in R2. A cleanup job can come later.
 - Videos open in the system player; in-app playback needs `expo-video`.

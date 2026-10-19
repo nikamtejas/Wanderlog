@@ -11,6 +11,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
 
+import { syncMediaBuckets } from '../media/sync';
 import { tripKeys } from '../trips/api';
 import { toISODate } from '../trips/dates';
 import type { TripVisibility } from '../trips/types';
@@ -193,6 +194,8 @@ export function useUpdateStep() {
       queryClient.setQueryData(stepKeys.byTrip(input.tripId), context?.previousList);
       queryClient.setQueryData(stepKeys.detail(id), context?.previousDetail);
     },
+    // Visibility may have changed: move the step's photos to the right bucket.
+    onSuccess: () => void syncMediaBuckets(),
     onSettled: (_data, _error, { id, input }) =>
       Promise.all([
         invalidateTrip(queryClient, input.tripId),
@@ -221,6 +224,8 @@ export function useDeleteStep() {
     },
     onSuccess: (_data, { id }) => {
       queryClient.removeQueries({ queryKey: stepKeys.detail(id) });
+      // Its photos now belong to the trip, which may change their bucket.
+      void syncMediaBuckets();
     },
     onSettled: (_data, _error, { tripId }) => invalidateTrip(queryClient, tripId),
   });

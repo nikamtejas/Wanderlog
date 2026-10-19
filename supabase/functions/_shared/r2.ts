@@ -60,3 +60,13 @@ export async function deleteObject(bucket: MediaBucket, key: string): Promise<vo
     throw new Error(`R2 delete failed with ${response.status}`);
   }
 }
+
+/** Copies a file to the other bucket (same key). R2 and S3 copy server side. */
+export async function copyObject(from: MediaBucket, to: MediaBucket, key: string): Promise<void> {
+  const source = `/${bucketNames[from]}/${key.split('/').map(encodeURIComponent).join('/')}`;
+  const response = await client.fetch(objectUrl(to, key), {
+    method: 'PUT',
+    headers: { 'x-amz-copy-source': source },
+  });
+  if (!response.ok) throw new Error(`R2 copy failed with ${response.status}`);
+}
