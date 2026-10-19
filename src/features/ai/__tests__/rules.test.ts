@@ -2,7 +2,12 @@ import {
   buildPrompt,
   geminiRequestBody,
   groqRequestBody,
+  isGroqJsonRejection,
+  localTime,
   parseAiRequest,
+  GROQ_TEXT_MODEL,
+  GROQ_VISION_MODEL,
+  groqModelFor,
   parseDraft,
   providerFor,
   readGeminiText,
@@ -23,6 +28,7 @@ describe('parseAiRequest', () => {
       output: 'caption',
       tone: 'funny',
       notes: '',
+      utcOffsetMinutes: 0,
     });
     expect(
       parseAiRequest({
@@ -84,7 +90,25 @@ const request: AiRequest = {
   output: 'caption',
   tone: 'poetic',
   notes: '  pastéis!  ',
+  utcOffsetMinutes: 60,
 };
+
+describe('local times', () => {
+  it('shifts UTC times by the phone offset, across midnight too', () => {
+    expect(localTime('2026-10-14T09:30:00+00:00', 120)).toBe('2026-10-14 11:30');
+    expect(localTime('2026-10-14T23:30:00+00:00', 330)).toBe('2026-10-15 05:00'); // India
+    expect(localTime('2026-10-14T02:00:00+00:00', -300)).toBe('2026-10-13 21:00'); // New York
+  });
+
+  it('accepts only real UTC offsets', () => {
+    const body = { target: { type: 'trip', tripId: TRIP }, output: 'blog', tone: 'casual' };
+    expect(parseAiRequest({ ...body, utcOffsetMinutes: 330 })).toMatchObject({
+      utcOffsetMinutes: 330,
+    });
+    expect(parseAiRequest({ ...body, utcOffsetMinutes: 2000 })).toMatch(/utcOffsetMinutes/);
+    expect(parseAiRequest({ ...body, utcOffsetMinutes: 1.5 })).toMatch(/utcOffsetMinutes/);
+  });
+});
 
 describe('buildPrompt', () => {
   const prompt = buildPrompt(context, request);
@@ -98,7 +122,8 @@ describe('buildPrompt', () => {
     expect(prompt.user).toContain('Instagram-style photo caption');
     expect(prompt.user).toContain('lyrical');
     expect(prompt.user).toContain('Trip: Iberia by train');
-    expect(prompt.user).toContain('2026-10-14 09:30 Alfama, Lisbon, PT — notes: Tram 28');
+    // 09:30 UTC in Lisbon (+1) is 10:30 local.
+    expect(prompt.user).toContain('2026-10-14 10:30 Alfama, Lisbon, PT — notes: Tram 28');
     expect(prompt.user).toContain('Their own notes: pastéis!');
     expect(prompt.user).toContain('2 photo(s)');
     expect(prompt.user).not.toMatch(/lat|lng|\d+\.\d{3,}/i);
@@ -150,12 +175,33 @@ describe('providers', () => {
   const prompt = { system: 'S', user: 'U' };
 
   it('uses Groq for free users and Gemini for Premium', () => {
-    expect(providerFor('free')).toBe('groq');
-    expect(providerFor('premium')).toBe('gemini');
+    expect(providerFor('free', true)).toBe('groq');
+    expect(providerFor('premium', true)).toBe('gemini');
+  });
+
+  it('falls back to Groq for Premium while there is no Gemini key', () => {
+    expect(providerFor('premium', false)).toBe('groq');
+  });
+
+  it('uses the vision model whenever photos are attached', () => {
+    expect(groqModelFor(true, {})).toBe(GROQ_VISION_MODEL);
+    expect(groqModelFor(false, {})).toBe(GROQ_TEXT_MODEL);
+    // A text-only GROQ_MODEL never receives photos.
+    expect(groqModelFor(true, { textModel: 'openai/gpt-oss-20b' })).toBe(GROQ_VISION_MODEL);
+    expect(groqModelFor(false, { textModel: 'openai/gpt-oss-20b' })).toBe('openai/gpt-oss-20b');
+    expect(groqModelFor(true, { visionModel: 'other/vision' })).toBe('other/vision');
+    expect(groqModelFor(false, { textModel: '' })).toBe(GROQ_TEXT_MODEL);
   });
 
   it('builds a Groq request with at most 3 photos as data URLs', () => {
-    const body = groqRequestBody('model-x', prompt, ['a', 'b', 'c', 'd'], 'informative');
+    const body = groqRequestBody({
+      model: 'model-x',
+      prompt,
+      photos: ['a', 'b', 'c', 'd'],
+      tone: 'informative',
+      output: 'caption',
+      jsonMode: true,
+    });
     expect(body.model).toBe('model-x');
     expect(body.response_format).toEqual({ type: 'json_object' });
     const content = body.messages[1]?.content as { type: string; image_url?: { url: string } }[];
@@ -163,8 +209,31 @@ describe('providers', () => {
     expect(content[1]?.image_url?.url).toBe('data:image/jpeg;base64,a');
   });
 
+  it('gives long outputs more room and keeps reasoning models brief', () => {
+    const base = { prompt, photos: [], tone: 'casual' as const, jsonMode: true };
+    const blog = groqRequestBody({ ...base, model: 'openai/gpt-oss-20b', output: 'blog' });
+    const caption = groqRequestBody({ ...base, model: 'qwen/qwen3.8-27b', output: 'caption' });
+    expect(blog.max_completion_tokens).toBeGreaterThan(caption.max_completion_tokens);
+    expect(blog).toMatchObject({ reasoning_effort: 'low' });
+    expect(caption).not.toHaveProperty('reasoning_effort');
+  });
+
+  it('can retry without strict JSON mode after Groq rejects a reply', () => {
+    const body = groqRequestBody({
+      model: 'm',
+      prompt,
+      photos: [],
+      tone: 'casual',
+      output: 'blog',
+      jsonMode: false,
+    });
+    expect(body).not.toHaveProperty('response_format');
+    expect(isGroqJsonRejection(400, '{"error":{"code":"json_validate_failed"}}')).toBe(true);
+    expect(isGroqJsonRejection(429, 'rate limit')).toBe(false);
+  });
+
   it('builds a Gemini request with inline photos and JSON output', () => {
-    const body = geminiRequestBody(prompt, ['a'], 'funny');
+    const body = geminiRequestBody(prompt, ['a'], 'funny', 'blog');
     expect(body.systemInstruction.parts[0]?.text).toBe('S');
     expect(body.contents[0]?.parts[1]).toEqual({
       inlineData: { mimeType: 'image/jpeg', data: 'a' },
