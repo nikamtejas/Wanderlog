@@ -7,8 +7,11 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.1
 
 import {
   buildPrompt,
+  GEMINI_MODEL,
   geminiRequestBody,
+  groqModelFor,
   groqRequestBody,
+  isGroqJsonRejection,
   MAX_PHOTOS,
   parseAiRequest,
   parseDraft,
@@ -16,6 +19,7 @@ import {
   readGeminiText,
   readGroqText,
   type AiContext,
+  type AiOutput,
   type AiRequest,
   type AiTier,
   type AiTone,
@@ -174,15 +178,17 @@ async function callProvider(
   prompt: { system: string; user: string },
   photos: string[],
   tone: AiTone,
+  output: AiOutput,
 ): Promise<string | null> {
-  if (providerFor(tier) === 'gemini') {
-    const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
+  const geminiKey = Deno.env.get('GEMINI_API_KEY');
+  if (providerFor(tier, !!geminiKey) === 'gemini') {
+    const model = Deno.env.get('GEMINI_MODEL') || GEMINI_MODEL;
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env('GEMINI_API_KEY') },
-        body: JSON.stringify(geminiRequestBody(prompt, photos, tone)),
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey ?? '' },
+        body: JSON.stringify(geminiRequestBody(prompt, photos, tone, output)),
         signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       },
     );
@@ -190,14 +196,31 @@ async function callProvider(
     return readGeminiText(await response.json());
   }
 
-  const model = Deno.env.get('GROQ_MODEL') ?? 'qwen/qwen3.8-27b';
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env('GROQ_API_KEY')}` },
-    body: JSON.stringify(groqRequestBody(model, prompt, photos, tone)),
-    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+  const model = groqModelFor(photos.length > 0, {
+    textModel: Deno.env.get('GROQ_MODEL'),
+    visionModel: Deno.env.get('GROQ_VISION_MODEL'),
   });
-  if (!response.ok) throw new Error(`Groq ${response.status}: ${await response.text()}`);
+  const ask = (jsonMode: boolean) =>
+    fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env('GROQ_API_KEY')}`,
+      },
+      body: JSON.stringify(groqRequestBody({ model, prompt, photos, tone, output, jsonMode })),
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    });
+
+  let response = await ask(true);
+  if (!response.ok) {
+    const detail = await response.text();
+    // Strict JSON mode sometimes rejects a reply; parseDraft also reads plain text, so retry once.
+    if (!isGroqJsonRejection(response.status, detail)) {
+      throw new Error(`Groq ${response.status}: ${detail}`);
+    }
+    response = await ask(false);
+    if (!response.ok) throw new Error(`Groq ${response.status}: ${await response.text()}`);
+  }
   return readGroqText(await response.json());
 }
 
@@ -241,7 +264,7 @@ serveJson(async (body, { supabase, user }) => {
   try {
     const photos = await loadPhotos(supabase, output.stepIds);
     const prompt = buildPrompt({ ...output.context, photoCount: photos.length }, request);
-    draftText = await callProvider(credit.tier, prompt, photos, request.tone);
+    draftText = await callProvider(credit.tier, prompt, photos, request.tone, request.output);
   } catch (error) {
     console.error('ai-write provider', error);
     await refund(user.id);

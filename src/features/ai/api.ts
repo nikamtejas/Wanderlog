@@ -41,7 +41,8 @@ export function useAiDraft() {
       notes: string;
     }): Promise<AiResult> => {
       const { data, error } = await supabase.functions.invoke<AiResult>('ai-write', {
-        body: input,
+        // The server runs in UTC; this lets the AI talk about local times ("at 10:30").
+        body: { ...input, utcOffsetMinutes: -new Date().getTimezoneOffset() },
       });
       if (error) {
         if (error instanceof FunctionsHttpError) {
