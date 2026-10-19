@@ -4,6 +4,8 @@ import { ScrollView, View } from 'react-native';
 import { EmptyState, Icon, Skeleton, Text, useTheme } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
+import { SuggestButton } from '../../ai/components/SuggestButton';
+import { useSaveStepStory } from '../../ai/api';
 import { StepRow } from '../../steps/components/StepRow';
 import { formatDay } from '../../trips/dates';
 import { useDaySteps, type DiaryEntries } from '../api';
@@ -25,6 +27,7 @@ type DayPageProps = {
 export function DayPage({ tripId, day, entries, width }: DayPageProps) {
   const { colors } = useTheme();
   const steps = useDaySteps(tripId, day.date);
+  const saveStory = useSaveStepStory();
   const firstStep = steps.data?.[0];
 
   return (
@@ -52,14 +55,25 @@ export function DayPage({ tripId, day, entries, width }: DayPageProps) {
           />
         ) : steps.data?.length ? (
           steps.data.map((step, index) => (
-            <StepRow
-              key={step.id}
-              step={step}
-              number={index + 1}
-              onPress={() =>
-                router.push({ pathname: '/steps/[stepId]', params: { stepId: step.id, tripId } })
-              }
-            />
+            <View key={step.id} className="gap-2">
+              <StepRow
+                step={step}
+                number={index + 1}
+                onPress={() =>
+                  router.push({ pathname: '/steps/[stepId]', params: { stepId: step.id, tripId } })
+                }
+              />
+              <View className="flex-row justify-end">
+                <SuggestButton
+                  target={{ type: 'step', stepId: step.id }}
+                  outputs={['caption', 'blog', 'vlog']}
+                  notes={step.story ?? ''}
+                  maxLength={20000}
+                  applyLabel={strings.ai.useStory}
+                  onApply={(story) => saveStory.mutateAsync({ stepId: step.id, tripId, story })}
+                />
+              </View>
+            </View>
           ))
         ) : (
           <Text tone="muted">{t.noSteps}</Text>
