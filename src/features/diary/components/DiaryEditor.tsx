@@ -4,6 +4,8 @@ import { TextInput, View } from 'react-native';
 import { fonts, Icon, Text, useTheme } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
+import { SuggestButton } from '../../ai/components/SuggestButton';
+
 import { useSaveDiaryEntry } from '../api';
 import { useAutosave, type AutosaveStatus } from '../useAutosave';
 
@@ -34,8 +36,10 @@ export function DiaryEditor({ tripId, date, dayNumber, initialText }: DiaryEdito
 
   return (
     <View className="gap-2">
-      <View className="flex-row items-center justify-between">
-        <Text variant="heading">{t.entryTitle}</Text>
+      <View className="flex-row items-center justify-between gap-2">
+        <Text variant="heading" className="flex-1">
+          {t.entryTitle}
+        </Text>
         {message ? (
           <Text
             variant="caption"
@@ -45,6 +49,17 @@ export function DiaryEditor({ tripId, date, dayNumber, initialText }: DiaryEdito
             {message}
           </Text>
         ) : null}
+        <SuggestButton
+          target={{ type: 'day', tripId, date }}
+          outputs={['diary', 'caption', 'blog']}
+          notes={text}
+          maxLength={50000}
+          applyLabel={strings.ai.useDiary}
+          // Keep what's already written; the draft goes below it. Autosave saves it.
+          onApply={(draft) =>
+            setText((current) => (current.trim() ? `${current.trim()}\n\n${draft}` : draft))
+          }
+        />
       </View>
       <View className="min-h-[180px] rounded-lg border border-line bg-surface px-4 py-3">
         <TextInput
