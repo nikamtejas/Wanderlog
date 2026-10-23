@@ -26,7 +26,7 @@ export type TripStats = { days: number; countries: number; km: number; places: n
  */
 export function tripStats(
   trip: { start_date: string; end_date: string | null },
-  steps: readonly StoryStep[],
+  steps: readonly Pick<StoryStep, 'arrivedAt' | 'countryCode' | 'lat' | 'lng'>[],
   today: string,
 ): TripStats {
   const sorted = [...steps].sort((a, b) => Date.parse(a.arrivedAt) - Date.parse(b.arrivedAt));
