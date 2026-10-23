@@ -4,6 +4,7 @@ import type { Person } from '../social/types';
 
 export type TripRole = Database['public']['Enums']['trip_role'];
 export type MemberStatus = Database['public']['Enums']['member_status'];
+export type SplitMethod = Database['public']['Enums']['split_method'];
 
 /** Someone on a group trip's roster, invited, or asking to join. */
 export type TripMember = {

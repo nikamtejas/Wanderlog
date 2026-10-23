@@ -117,6 +117,7 @@ export function useStoryExpenses(tripId: string) {
           created_at: row.created_at ?? '',
           updated_at: row.created_at ?? '',
           visibility: row.visibility ?? 'private',
+          split_method: row.split_method,
         }),
       );
     },
