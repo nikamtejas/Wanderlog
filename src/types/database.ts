@@ -43,6 +43,102 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"blocks": {
+                  Row: {
+                    "blocked_id": string,"blocker_id": string,"created_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_id": string,"blocker_id"?: string,"created_at"?: string
+                  }
+                  Update: {
+                    "blocked_id"?: string,"blocker_id"?: string,"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blocks_blocked_id_fkey"
+      columns: ["blocked_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blocks_blocker_id_fkey"
+      columns: ["blocker_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bookmarks": {
+                  Row: {
+                    "created_at": string,"step_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"step_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"step_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bookmarks_step_id_fkey"
+      columns: ["step_id"]
+isOneToOne: false
+      referencedRelation: "shared_steps"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookmarks_step_id_fkey"
+      columns: ["step_id"]
+isOneToOne: false
+      referencedRelation: "steps"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookmarks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"comments": {
+                  Row: {
+                    "author_id": string,"body": string,"created_at": string,"edited_at": string | null,"id": string,"parent_id": string | null,"step_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string,"body": string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"parent_id"?: string | null,"step_id": string
+                  }
+                  Update: {
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"parent_id"?: string | null,"step_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comments_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "comments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_step_id_fkey"
+      columns: ["step_id"]
+isOneToOne: false
+      referencedRelation: "shared_steps"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_step_id_fkey"
+      columns: ["step_id"]
+isOneToOne: false
+      referencedRelation: "steps"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"diary_entries": {
                   Row: {
                     "author_id": string,"body": string,"created_at": string,"id": string,"shared": boolean,"trip_day_id": string,"trip_id": string,"updated_at": string
@@ -218,6 +314,38 @@ isOneToOne: false
                     {
       foreignKeyName: "hidden_zones_owner_id_fkey"
       columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"likes": {
+                  Row: {
+                    "created_at": string,"step_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"step_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"step_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "likes_step_id_fkey"
+      columns: ["step_id"]
+isOneToOne: false
+      referencedRelation: "shared_steps"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "likes_step_id_fkey"
+      columns: ["step_id"]
+isOneToOne: false
+      referencedRelation: "steps"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "likes_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -442,6 +570,50 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"reports": {
+                  Row: {
+                    "comment_id": string | null,"created_at": string,"details": string | null,"id": string,"reason": Database["public"]['Enums']["report_reason"],"reported_user_id": string | null,"reporter_id": string,"step_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "comment_id"?: string | null,"created_at"?: string,"details"?: string | null,"id"?: string,"reason": Database["public"]['Enums']["report_reason"],"reported_user_id"?: string | null,"reporter_id"?: string,"step_id"?: string | null
+                  }
+                  Update: {
+                    "comment_id"?: string | null,"created_at"?: string,"details"?: string | null,"id"?: string,"reason"?: Database["public"]['Enums']["report_reason"],"reported_user_id"?: string | null,"reporter_id"?: string,"step_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reports_comment_id_fkey"
+      columns: ["comment_id"]
+isOneToOne: false
+      referencedRelation: "comments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reports_reported_user_id_fkey"
+      columns: ["reported_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reports_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reports_step_id_fkey"
+      columns: ["step_id"]
+isOneToOne: false
+      referencedRelation: "shared_steps"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reports_step_id_fkey"
+      columns: ["step_id"]
+isOneToOne: false
+      referencedRelation: "steps"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"route_points": {
                   Row: {
@@ -724,6 +896,11 @@ isOneToOne: false
 "ensure_trip_day":
 { Args: { "p_date": string,"p_trip_id": string }; Returns: string
                            },
+"feed_page":
+{ Args: { "p_before"?: string,"p_before_id"?: string,"p_limit"?: number,"p_saved"?: boolean }; Returns: {
+              "arrived_at": string,"author_avatar_url": string,"author_display_name": string,"author_id": string,"author_is_private": boolean,"author_username": string,"bookmarked": boolean,"comment_count": number,"country_code": string,"created_at": string,"id": string,"like_count": number,"liked": boolean,"photos": Json,"place_name": string,"story": string,"title": string,"trip_id": string,"trip_title": string
+            }[]
+                           },
 "follow_counts":
 { Args: { "p_user_id": string }; Returns: {
               "followers": number,"following": number,"requests": number
@@ -785,7 +962,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","follow_status": "pending"|"accepted","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","member_status": "invited"|"requested"|"joined"|"left","split_method": "equal"|"percent"|"custom","trip_role": "owner"|"co_organizer"|"member"|"viewer","visibility": "public"|"followers"|"selected"|"private"
+            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","follow_status": "pending"|"accepted","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","member_status": "invited"|"requested"|"joined"|"left","report_reason": "spam"|"harassment"|"inappropriate"|"privacy"|"other","split_method": "equal"|"percent"|"custom","trip_role": "owner"|"co_organizer"|"member"|"viewer","visibility": "public"|"followers"|"selected"|"private"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -905,7 +1082,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"follow_status": ["pending", "accepted"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"member_status": ["invited", "requested", "joined", "left"],"split_method": ["equal", "percent", "custom"],"trip_role": ["owner", "co_organizer", "member", "viewer"],"visibility": ["public", "followers", "selected", "private"]
+            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"follow_status": ["pending", "accepted"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"member_status": ["invited", "requested", "joined", "left"],"report_reason": ["spam", "harassment", "inappropriate", "privacy", "other"],"split_method": ["equal", "percent", "custom"],"trip_role": ["owner", "co_organizer", "member", "viewer"],"visibility": ["public", "followers", "selected", "private"]
           }
         }
 } as const
