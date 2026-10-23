@@ -75,16 +75,48 @@ isOneToOne: false
       referencedColumns: ["trip_id","id"]
     }
                   ]
-                },"expenses": {
+                },"expense_splits": {
                   Row: {
-                    "amount": number,"amount_home": number | null,"category": Database["public"]['Enums']["expense_category"],"created_at": string,"currency": string,"fx_rate": number | null,"home_currency": string,"id": string,"note": string | null,"payer_id": string,"spent_at": string,"step_id": string | null,"trip_day_id": string | null,"trip_id": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
+                    "created_at": string,"expense_id": string,"settled": boolean,"settled_at": string | null,"share": number,"trip_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"amount_home"?: number | null,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"currency": string,"fx_rate"?: number | null,"home_currency": string,"id"?: string,"note"?: string | null,"payer_id"?: string,"spent_at"?: string,"step_id"?: string | null,"trip_day_id"?: string | null,"trip_id": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "created_at"?: string,"expense_id": string,"settled"?: boolean,"settled_at"?: string | null,"share": number,"trip_id": string,"user_id": string
                   }
                   Update: {
-                    "amount"?: number,"amount_home"?: number | null,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"currency"?: string,"fx_rate"?: number | null,"home_currency"?: string,"id"?: string,"note"?: string | null,"payer_id"?: string,"spent_at"?: string,"step_id"?: string | null,"trip_day_id"?: string | null,"trip_id"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "created_at"?: string,"expense_id"?: string,"settled"?: boolean,"settled_at"?: string | null,"share"?: number,"trip_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expense_splits_trip_id_expense_id_fkey"
+      columns: ["trip_id","expense_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["trip_id","id"]
+    },{
+      foreignKeyName: "expense_splits_trip_id_expense_id_fkey"
+      columns: ["trip_id","expense_id"]
+isOneToOne: false
+      referencedRelation: "shared_expenses"
+      referencedColumns: ["trip_id","id"]
+    },{
+      foreignKeyName: "expense_splits_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"expenses": {
+                  Row: {
+                    "amount": number,"amount_home": number | null,"category": Database["public"]['Enums']["expense_category"],"created_at": string,"currency": string,"fx_rate": number | null,"home_currency": string,"id": string,"note": string | null,"payer_id": string,"spent_at": string,"split_method": Database["public"]['Enums']["split_method"] | null,"step_id": string | null,"trip_day_id": string | null,"trip_id": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"amount_home"?: number | null,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"currency": string,"fx_rate"?: number | null,"home_currency": string,"id"?: string,"note"?: string | null,"payer_id"?: string,"spent_at"?: string,"split_method"?: Database["public"]['Enums']["split_method"] | null,"step_id"?: string | null,"trip_day_id"?: string | null,"trip_id": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                  }
+                  Update: {
+                    "amount"?: number,"amount_home"?: number | null,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"currency"?: string,"fx_rate"?: number | null,"home_currency"?: string,"id"?: string,"note"?: string | null,"payer_id"?: string,"spent_at"?: string,"split_method"?: Database["public"]['Enums']["split_method"] | null,"step_id"?: string | null,"trip_day_id"?: string | null,"trip_id"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Relationships: [
                     {
@@ -227,6 +259,154 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "steps"
       referencedColumns: ["trip_id","id"]
+    }
+                  ]
+                },"messages": {
+                  Row: {
+                    "body": string | null,"created_at": string,"edited_at": string | null,"id": string,"media_id": string | null,"sender_id": string,"trip_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"media_id"?: string | null,"sender_id"?: string,"trip_id": string
+                  }
+                  Update: {
+                    "body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"media_id"?: string | null,"sender_id"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_media_id_fkey"
+      columns: ["media_id"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_media_id_fkey"
+      columns: ["media_id"]
+isOneToOne: false
+      referencedRelation: "shared_media"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_sender_id_fkey"
+      columns: ["sender_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"packing_items": {
+                  Row: {
+                    "assigned_to": string | null,"checked_at": string | null,"checked_by": string | null,"created_at": string,"created_by": string,"id": string,"is_checked": boolean,"label": string,"quantity": number,"trip_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_to"?: string | null,"checked_at"?: string | null,"checked_by"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"is_checked"?: boolean,"label": string,"quantity"?: number,"trip_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "assigned_to"?: string | null,"checked_at"?: string | null,"checked_by"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"is_checked"?: boolean,"label"?: string,"quantity"?: number,"trip_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "packing_items_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "packing_items_checked_by_fkey"
+      columns: ["checked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "packing_items_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "packing_items_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"poll_options": {
+                  Row: {
+                    "id": string,"label": string,"poll_id": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"label": string,"poll_id": string,"position": number
+                  }
+                  Update: {
+                    "id"?: string,"label"?: string,"poll_id"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "poll_options_poll_id_fkey"
+      columns: ["poll_id"]
+isOneToOne: false
+      referencedRelation: "polls"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"poll_votes": {
+                  Row: {
+                    "created_at": string,"option_id": string,"poll_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"option_id": string,"poll_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"option_id"?: string,"poll_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "poll_votes_poll_id_option_id_fkey"
+      columns: ["poll_id","option_id"]
+isOneToOne: false
+      referencedRelation: "poll_options"
+      referencedColumns: ["poll_id","id"]
+    },{
+      foreignKeyName: "poll_votes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"polls": {
+                  Row: {
+                    "allows_multiple": boolean,"closes_at": string | null,"created_at": string,"created_by": string,"id": string,"question": string,"trip_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allows_multiple"?: boolean,"closes_at"?: string | null,"created_at"?: string,"created_by": string,"id"?: string,"question": string,"trip_id": string
+                  }
+                  Update: {
+                    "allows_multiple"?: boolean,"closes_at"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"question"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "polls_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "polls_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
     }
                   ]
                 },"privacy_settings": {
@@ -450,7 +630,7 @@ isOneToOne: false
           Views: {
             "shared_expenses": {
                   Row: {
-                    "amount": number | null,"amount_home": number | null,"category": Database["public"]['Enums']["expense_category"] | null,"created_at": string | null,"currency": string | null,"home_currency": string | null,"id": string | null,"note": string | null,"payer_id": string | null,"spent_at": string | null,"step_id": string | null,"trip_day_id": string | null,"trip_id": string | null,"visibility": Database["public"]['Enums']["visibility"] | null
+                    "amount": number | null,"amount_home": number | null,"category": Database["public"]['Enums']["expense_category"] | null,"created_at": string | null,"currency": string | null,"home_currency": string | null,"id": string | null,"note": string | null,"payer_id": string | null,"spent_at": string | null,"split_method": Database["public"]['Enums']["split_method"] | null,"step_id": string | null,"trip_day_id": string | null,"trip_id": string | null,"visibility": Database["public"]['Enums']["visibility"] | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -466,18 +646,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "trips"
       referencedColumns: ["id"]
-    },{
-      foreignKeyName: "expenses_trip_id_step_id_fkey"
-      columns: ["trip_id","step_id"]
-isOneToOne: false
-      referencedRelation: "shared_steps"
-      referencedColumns: ["trip_id","id"]
-    },{
-      foreignKeyName: "expenses_trip_id_step_id_fkey"
-      columns: ["trip_id","step_id"]
-isOneToOne: false
-      referencedRelation: "steps"
-      referencedColumns: ["trip_id","id"]
     },{
       foreignKeyName: "expenses_trip_id_trip_day_id_fkey"
       columns: ["trip_id","trip_day_id"]
@@ -550,6 +718,9 @@ isOneToOne: false
             "claim_ai_credit":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"create_poll":
+{ Args: { "p_allows_multiple"?: boolean,"p_closes_at"?: string,"p_options": (string)[],"p_question": string,"p_trip_id": string }; Returns: string
+                           },
 "ensure_trip_day":
 { Args: { "p_date": string,"p_trip_id": string }; Returns: string
                            },
@@ -595,12 +766,26 @@ isOneToOne: false
 "respond_to_trip_invitation":
 { Args: { "p_accept": boolean,"p_trip_id": string }; Returns: undefined
                            },
+"set_expense_splits":
+{ Args: { "p_expense_id": string,"p_method": Database["public"]['Enums']["split_method"],"p_splits": Json }; Returns: undefined
+                           },
 "set_trip_member_role":
 { Args: { "p_role": Database["public"]['Enums']["trip_role"],"p_trip_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"settle_up":
+{ Args: { "p_trip_id": string,"p_user_id": string }; Returns: number
+                           },
+"trip_balances":
+{ Args: { "p_trip_id": string }; Returns: {
+              "amount": number,"creditor_id": string,"currency": string,"debtor_id": string
+            }[]
+                           },
+"vote_in_poll":
+{ Args: { "p_option_ids": (string)[],"p_poll_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","follow_status": "pending"|"accepted","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","member_status": "invited"|"requested"|"joined"|"left","trip_role": "owner"|"co_organizer"|"member"|"viewer","visibility": "public"|"followers"|"selected"|"private"
+            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","follow_status": "pending"|"accepted","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","member_status": "invited"|"requested"|"joined"|"left","split_method": "equal"|"percent"|"custom","trip_role": "owner"|"co_organizer"|"member"|"viewer","visibility": "public"|"followers"|"selected"|"private"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -720,7 +905,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"follow_status": ["pending", "accepted"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"member_status": ["invited", "requested", "joined", "left"],"trip_role": ["owner", "co_organizer", "member", "viewer"],"visibility": ["public", "followers", "selected", "private"]
+            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"follow_status": ["pending", "accepted"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"member_status": ["invited", "requested", "joined", "left"],"split_method": ["equal", "percent", "custom"],"trip_role": ["owner", "co_organizer", "member", "viewer"],"visibility": ["public", "followers", "selected", "private"]
           }
         }
 } as const
