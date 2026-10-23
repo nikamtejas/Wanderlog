@@ -1,13 +1,28 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, Icon, IconButton, Skeleton, Text, useTheme } from '@/components/ui';
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  Icon,
+  IconButton,
+  Skeleton,
+  Text,
+  useTheme,
+} from '@/components/ui';
 import { strings } from '@/lib/strings';
 
+import { useAuth } from '../auth/AuthProvider';
+import { useMyMembership } from '../groups/api';
+import { canContribute, canManage } from '../groups/roles';
 import { AddMedia } from '../media/components/AddMedia';
+import { usePerson } from '../social/api';
+import { FollowTripButton } from '../social/components/FollowButton';
+import { personName } from '../social/people';
 import { MediaStrip } from '../media/components/MediaStrip';
 import { useTripSteps } from '../steps/api';
 import { StepRow } from '../steps/components/StepRow';
@@ -21,9 +36,25 @@ import type { Trip } from './types';
 
 const t = strings.trips;
 
+/** What I may do on this trip: the database still decides, this only hides what would fail. */
+export type TripAccess = { contribute: boolean; manage: boolean; outsider: boolean };
+
+function useTripAccess(trip: Trip | null | undefined): TripAccess {
+  const myId = useAuth().session?.user.id;
+  const membership = useMyMembership(trip?.id ?? '');
+  const isOwner = !!trip && trip.owner_id === myId;
+  const role = membership.data?.status === 'joined' ? membership.data.role : null;
+  return {
+    contribute: isOwner || canContribute(role),
+    manage: isOwner || canManage(role),
+    outsider: !!trip && !isOwner && !role,
+  };
+}
+
 export function TripDetailScreen({ tripId }: { tripId: string }) {
   const tripQuery = useTrip(tripId);
   const trip = tripQuery.data;
+  const access = useTripAccess(trip);
 
   const edit = () => router.push({ pathname: '/trips/[tripId]/edit', params: { tripId } });
 
@@ -33,7 +64,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
         leading="back"
         leadingLabel={t.back}
         trailing={
-          trip ? (
+          trip && access.manage ? (
             <IconButton
               icon="create-outline"
               variant="plain"
@@ -50,7 +81,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
           <Skeleton height={88} radius={16} />
         </View>
       ) : trip ? (
-        <Timeline trip={trip} />
+        <Timeline trip={trip} access={access} />
       ) : tripQuery.isError ? (
         <EmptyState
           icon="cloud-offline-outline"
@@ -65,7 +96,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   );
 }
 
-function Timeline({ trip }: { trip: Trip }) {
+function Timeline({ trip, access }: { trip: Trip; access: TripAccess }) {
   const { colors } = useTheme();
   const stepsQuery = useTripSteps(trip.id);
   const steps = useMemo(() => stepsQuery.data?.pages.flat() ?? [], [stepsQuery.data]);
@@ -88,7 +119,9 @@ function Timeline({ trip }: { trip: Trip }) {
           void stepsQuery.fetchNextPage();
         }
       }}
-      ListHeaderComponent={<TripHeader trip={trip} steps={steps} onAddStep={addStep} />}
+      ListHeaderComponent={
+        <TripHeader trip={trip} steps={steps} access={access} onAddStep={addStep} />
+      }
       ListEmptyComponent={
         stepsQuery.isPending ? (
           <View className="gap-3" accessible accessibilityLabel={strings.ui.loading}>
@@ -118,10 +151,12 @@ function Timeline({ trip }: { trip: Trip }) {
 function TripHeader({
   trip,
   steps,
+  access,
   onAddStep,
 }: {
   trip: Trip;
   steps: readonly Step[];
+  access: TripAccess;
   onAddStep: () => void;
 }) {
   const { colors } = useTheme();
@@ -130,6 +165,7 @@ function TripHeader({
   return (
     <View className="gap-3 pb-4 pt-2">
       <Text variant="display">{trip.title}</Text>
+      {access.outsider ? <OwnerLink ownerId={trip.owner_id} /> : null}
       <Text tone="muted">
         {t.dateRange(formatDate(trip.start_date), trip.end_date ? formatDate(trip.end_date) : null)}
       </Text>
@@ -146,7 +182,10 @@ function TripHeader({
       </View>
       {trip.description ? <Text>{trip.description}</Text> : null}
       <View className="flex-row flex-wrap gap-2 pt-2">
-        <Button label={t.addStep} icon="add" onPress={onAddStep} />
+        {access.contribute ? <Button label={t.addStep} icon="add" onPress={onAddStep} /> : null}
+        {access.outsider && (trip.visibility === 'public' || trip.visibility === 'followers') ? (
+          <FollowTripButton tripId={trip.id} />
+        ) : null}
         {trip.stepCount > 0 ? (
           <Button
             label={strings.map.viewOnMap}
@@ -161,9 +200,29 @@ function TripHeader({
       <View className="gap-3 pt-4">
         <Text variant="label">{strings.media.sectionTitle}</Text>
         <MediaStrip tripId={trip.id} />
-        <AddMedia trip={trip} steps={steps} />
+        {access.contribute ? <AddMedia trip={trip} steps={steps} /> : null}
       </View>
     </View>
+  );
+}
+
+/** "By Ana" under someone else's trip title; opens their profile. */
+function OwnerLink({ ownerId }: { ownerId: string }) {
+  const { colors } = useTheme();
+  const owner = usePerson(ownerId);
+  if (!owner.data) return null;
+  const name = personName(owner.data);
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint={strings.social.openProfileHint}
+      onPress={() => router.push({ pathname: '/people/[userId]', params: { userId: ownerId } })}
+      className="min-h-11 flex-row items-center gap-2 self-start"
+    >
+      <Avatar name={name} uri={owner.data.avatarUrl} size="sm" />
+      <Text variant="label">{strings.profile.byOwner(name)}</Text>
+      <Icon name="chevron-forward" size={16} color={colors.inkMuted} />
+    </Pressable>
   );
 }
 

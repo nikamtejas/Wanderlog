@@ -91,7 +91,7 @@ export function useMediaItem(id: string) {
 }
 
 /** File URLs for uploaded media (YouTube links need none), keyed by media id. */
-export function useMediaUrls(items: readonly MediaItem[]) {
+export function useMediaUrls(items: readonly Pick<MediaItem, 'id' | 'objectKey'>[]) {
   const ids = items.filter((item) => item.objectKey).map((item) => item.id);
   return useQuery({
     queryKey: mediaKeys.urls(ids),

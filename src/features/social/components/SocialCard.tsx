@@ -8,8 +8,17 @@ import { useFollowCounts, useMyProfile, useSetPrivateAccount } from '../api';
 
 const s = strings.social;
 
-/** Followers, following, open requests and the private-account switch, for my Profile tab. */
-export function SocialCard({ userId }: { userId: string }) {
+/**
+ * Followers, following, open requests and the private-account switch, for my Profile tab.
+ * `showCounts={false}` when the profile header already shows the counts.
+ */
+export function SocialCard({
+  userId,
+  showCounts = true,
+}: {
+  userId: string;
+  showCounts?: boolean;
+}) {
   const { colors } = useTheme();
   const toast = useToast();
   const counts = useFollowCounts(userId);
@@ -22,18 +31,20 @@ export function SocialCard({ userId }: { userId: string }) {
   return (
     <Card>
       <View className="gap-4">
-        <View className="flex-row gap-6">
-          <CountLink
-            label={s.followers}
-            value={counts.data?.followers}
-            onPress={() => open('followers')}
-          />
-          <CountLink
-            label={s.following}
-            value={counts.data?.following}
-            onPress={() => open('following')}
-          />
-        </View>
+        {showCounts ? (
+          <View className="flex-row gap-6">
+            <CountLink
+              label={s.followers}
+              value={counts.data?.followers}
+              onPress={() => open('followers')}
+            />
+            <CountLink
+              label={s.following}
+              value={counts.data?.following}
+              onPress={() => open('following')}
+            />
+          </View>
+        ) : null}
 
         {counts.data?.requests ? (
           <Pressable

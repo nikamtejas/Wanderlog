@@ -38,17 +38,25 @@ export function chooseBucket(kind: MediaKind, photoMayBePublic: boolean): MediaB
   return kind === 'photo' && photoMayBePublic ? 'public' : 'private';
 }
 
-export type UploadRequest = {
-  tripId: string;
-  stepId: string | null;
-  kind: MediaKind;
-  contentType: string;
-};
+/** Where a profile photo lives in media-public. A new id per upload, so caches never go stale. */
+export function avatarKey(userId: string, avatarId: string): string {
+  return `avatars/${userId}/${avatarId}.jpg`;
+}
+
+export type UploadRequest =
+  | { tripId: string; stepId: string | null; kind: MediaKind; contentType: string }
+  // Profile photos belong to no trip and are always public, like the profile itself.
+  | { kind: 'avatar'; contentType: 'image/jpeg' };
 
 /** Validates the r2-upload body; returns an error message or the parsed request. */
 export function parseUploadRequest(body: unknown): UploadRequest | string {
   if (typeof body !== 'object' || body === null) return 'Body must be a JSON object';
   const { tripId, stepId = null, kind, contentType } = body as Record<string, unknown>;
+  if (kind === 'avatar') {
+    // Re-encoded to JPEG on the phone, which drops EXIF (and so any GPS).
+    if (contentType !== 'image/jpeg') return 'Avatars must be image/jpeg';
+    return { kind, contentType };
+  }
   if (!isUuid(tripId)) return 'tripId must be a UUID';
   if (stepId !== null && !isUuid(stepId)) return 'stepId must be a UUID or null';
   if (kind === 'photo') {
@@ -62,7 +70,7 @@ export function parseUploadRequest(body: unknown): UploadRequest | string {
     }
     return { tripId, stepId, kind, contentType };
   }
-  return 'kind must be photo or video';
+  return 'kind must be photo, video or avatar';
 }
 
 export const MAX_VIEW_IDS = 100;
