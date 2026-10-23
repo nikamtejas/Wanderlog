@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"diary_entries": {
                   Row: {
-                    "author_id": string,"body": string,"created_at": string,"id": string,"trip_day_id": string,"trip_id": string,"updated_at": string
+                    "author_id": string,"body": string,"created_at": string,"id": string,"shared": boolean,"trip_day_id": string,"trip_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"trip_day_id": string,"trip_id": string,"updated_at"?: string
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"shared"?: boolean,"trip_day_id": string,"trip_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"trip_day_id"?: string,"trip_id"?: string,"updated_at"?: string
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"shared"?: boolean,"trip_day_id"?: string,"trip_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -341,6 +341,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"trip_invites": {
+                  Row: {
+                    "created_at": string,"created_by": string,"expires_at": string,"id": string,"max_uses": number | null,"revoked_at": string | null,"role": Database["public"]['Enums']["trip_role"],"token": string,"trip_id": string,"use_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string,"expires_at"?: string,"id"?: string,"max_uses"?: number | null,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["trip_role"],"token"?: string,"trip_id": string,"use_count"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"expires_at"?: string,"id"?: string,"max_uses"?: number | null,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["trip_role"],"token"?: string,"trip_id"?: string,"use_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_invites_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_invites_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"trip_members": {
+                  Row: {
+                    "color": number,"created_at": string,"invited_by": string | null,"joined_at": string | null,"role": Database["public"]['Enums']["trip_role"],"status": Database["public"]['Enums']["member_status"],"trip_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color"?: number,"created_at"?: string,"invited_by"?: string | null,"joined_at"?: string | null,"role"?: Database["public"]['Enums']["trip_role"],"status": Database["public"]['Enums']["member_status"],"trip_id": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "color"?: number,"created_at"?: string,"invited_by"?: string | null,"joined_at"?: string | null,"role"?: Database["public"]['Enums']["trip_role"],"status"?: Database["public"]['Enums']["member_status"],"trip_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_members_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_members_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trip_viewers": {
                   Row: {
                     "created_at": string,"trip_id": string,"user_id": string
@@ -369,14 +427,14 @@ isOneToOne: false
                   ]
                 },"trips": {
                   Row: {
-                    "created_at": string,"description": string | null,"end_date": string | null,"id": string,"owner_id": string,"start_date": string,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
+                    "allow_join_requests": boolean,"created_at": string,"description": string | null,"end_date": string | null,"id": string,"owner_id": string,"start_date": string,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"owner_id"?: string,"start_date": string,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "allow_join_requests"?: boolean,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"owner_id"?: string,"start_date": string,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"owner_id"?: string,"start_date"?: string,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "allow_join_requests"?: boolean,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"owner_id"?: string,"start_date"?: string,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Relationships: [
                     {
@@ -500,6 +558,20 @@ isOneToOne: false
               "followers": number,"following": number,"requests": number
             }[]
                            },
+"invite_preview":
+{ Args: { "p_token": string }; Returns: {
+              "end_date": string,"member_count": number,"owner_avatar_url": string,"owner_name": string,"owner_username": string,"role": Database["public"]['Enums']["trip_role"],"start_date": string,"state": string,"title": string,"trip_id": string
+            }[]
+                           },
+"invite_to_trip":
+{ Args: { "p_role"?: Database["public"]['Enums']["trip_role"],"p_trip_id": string,"p_user_id": string }; Returns: Database["public"]['Enums']["member_status"]
+                           },
+"join_trip_with_invite":
+{ Args: { "p_token": string }; Returns: string
+                           },
+"leave_trip":
+{ Args: { "p_trip_id": string }; Returns: undefined
+                           },
 "media_bucket_moves":
 { Args: { "p_limit"?: number }; Returns: {
               "from_bucket": Database["public"]['Enums']["media_bucket"],"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string,"object_key": string,"to_bucket": Database["public"]['Enums']["media_bucket"]
@@ -510,10 +582,25 @@ isOneToOne: false
                            },
 "refund_ai_credit":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"remove_trip_member":
+{ Args: { "p_trip_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"request_to_join_trip":
+{ Args: { "p_trip_id": string }; Returns: Database["public"]['Enums']["member_status"]
+                           },
+"respond_to_join_request":
+{ Args: { "p_approve": boolean,"p_trip_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"respond_to_trip_invitation":
+{ Args: { "p_accept": boolean,"p_trip_id": string }; Returns: undefined
+                           },
+"set_trip_member_role":
+{ Args: { "p_role": Database["public"]['Enums']["trip_role"],"p_trip_id": string,"p_user_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","follow_status": "pending"|"accepted","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","visibility": "public"|"followers"|"selected"|"private"
+            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","follow_status": "pending"|"accepted","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","member_status": "invited"|"requested"|"joined"|"left","trip_role": "owner"|"co_organizer"|"member"|"viewer","visibility": "public"|"followers"|"selected"|"private"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -633,7 +720,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"follow_status": ["pending", "accepted"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"visibility": ["public", "followers", "selected", "private"]
+            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"follow_status": ["pending", "accepted"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"member_status": ["invited", "requested", "joined", "left"],"trip_role": ["owner", "co_organizer", "member", "viewer"],"visibility": ["public", "followers", "selected", "private"]
           }
         }
 } as const

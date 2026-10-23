@@ -112,6 +112,7 @@ export function useCreateTrip() {
         ...toColumns(input),
         id: tempId(),
         owner_id: (await currentUserId()) ?? '',
+        allow_join_requests: false,
         created_at: now,
         updated_at: now,
         stepCount: 0,
