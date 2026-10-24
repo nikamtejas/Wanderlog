@@ -33,6 +33,33 @@ export function toMedia(row: MediaRow): MediaItem {
     id: row.id,
     tripId: row.trip_id,
     stepId: row.step_id,
+    ownerId: row.owner_id,
+    kind: row.kind,
+    bucket: row.bucket,
+    objectKey: row.object_key,
+    mimeType: row.mime_type,
+    width: row.width,
+    height: row.height,
+    durationS: row.duration_s,
+    takenAt: row.taken_at,
+    caption: row.caption,
+    externalUrl: row.external_url,
+    createdAt: row.created_at,
+  };
+}
+
+type SharedMediaRow = Database['public']['Views']['shared_media']['Row'];
+
+/** A shared_media row (all columns nullable in the view), or null if it's incomplete. */
+export function fromSharedMedia(row: SharedMediaRow): MediaItem | null {
+  if (!row.id || !row.trip_id || !row.owner_id || !row.kind || !row.bucket || !row.created_at) {
+    return null;
+  }
+  return {
+    id: row.id,
+    tripId: row.trip_id,
+    stepId: row.step_id,
+    ownerId: row.owner_id,
     kind: row.kind,
     bucket: row.bucket,
     objectKey: row.object_key,
@@ -49,17 +76,22 @@ export function toMedia(row: MediaRow): MediaItem {
 
 type MediaFilter = { column: 'trip_id' | 'step_id'; id: string };
 
+/**
+ * One page of a trip's or step's photos and videos as I may see them (shared_media), so
+ * followers and group members see them too. Diary photos live in the diary, not here.
+ */
 async function fetchMediaPage({ column, id }: MediaFilter, page: number): Promise<MediaItem[]> {
   const from = page * PAGE_SIZE;
   const { data, error } = await supabase
-    .from('media')
+    .from('shared_media')
     .select('*')
     .eq(column, id)
+    .or('trip_day_id.is.null,kind.eq.video')
     .order('taken_at', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: true })
     .range(from, from + PAGE_SIZE - 1);
   if (error) throw error;
-  return data.map(toMedia);
+  return data.flatMap((row) => fromSharedMedia(row) ?? []);
 }
 
 function useMediaList(queryKey: readonly unknown[], filter: MediaFilter) {
@@ -83,9 +115,13 @@ export function useMediaItem(id: string) {
   return useQuery({
     queryKey: mediaKeys.detail(id),
     queryFn: async () => {
-      const { data, error } = await supabase.from('media').select('*').eq('id', id).maybeSingle();
-      if (error) throw error;
-      return data ? toMedia(data) : null;
+      // Mine in full, else as shared with me (someone else's trip I follow or travel on).
+      const own = await supabase.from('media').select('*').eq('id', id).maybeSingle();
+      if (own.error) throw own.error;
+      if (own.data) return toMedia(own.data);
+      const shared = await supabase.from('shared_media').select('*').eq('id', id).maybeSingle();
+      if (shared.error) throw shared.error;
+      return shared.data ? fromSharedMedia(shared.data) : null;
     },
   });
 }

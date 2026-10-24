@@ -70,6 +70,7 @@ export function useStoryMedia(tripId: string) {
         id: row.id ?? '',
         tripId: row.trip_id ?? tripId,
         stepId: row.step_id,
+        ownerId: row.owner_id ?? '',
         kind: 'photo',
         bucket: row.bucket ?? 'private',
         objectKey: row.object_key,

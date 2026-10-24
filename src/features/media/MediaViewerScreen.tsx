@@ -9,19 +9,22 @@ import { strings } from '@/lib/strings';
 
 import { ConfirmSheet } from '../trips/components/ConfirmSheet';
 import { dbErrorMessage } from '../trips/errors';
+import { useAuth } from '../auth/AuthProvider';
 import { useDeleteMedia, useMediaItem, useMediaUrls } from './api';
 import { mediaLabel, mediaSource } from './components/MediaThumb';
 import type { MediaItem, MediaUrls } from './types';
 
 const m = strings.media;
 
-/** Full-screen photo (or video / YouTube link) with delete. */
+/** Full-screen photo (or video / YouTube link), with delete on my own. */
 export function MediaViewerScreen({ mediaId }: { mediaId: string }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const query = useMediaItem(mediaId);
+  const myId = useAuth().session?.user.id;
   const item = query.data;
+  const isMine = !!item && item.ownerId === myId;
   const urls = useMediaUrls(item ? [item] : []);
   const deleteMedia = useDeleteMedia();
   const [confirming, setConfirming] = useState(false);
@@ -55,7 +58,7 @@ export function MediaViewerScreen({ mediaId }: { mediaId: string }) {
           accessibilityLabel={m.close}
           onPress={() => router.back()}
         />
-        {item ? (
+        {isMine ? (
           <IconButton
             icon="trash-outline"
             variant="filled"

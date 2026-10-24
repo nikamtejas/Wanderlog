@@ -86,7 +86,17 @@ async function fetchTrip(id: string): Promise<Trip | null> {
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
-  return data ? toTrip(data) : null;
+  if (!data) return null;
+  const trip = toTrip(data);
+  // steps(count) only counts my own steps (the steps table is author-only). Count what's
+  // shared with me instead, so followers and group trips get the whole trip's count.
+  const shared = await supabase
+    .from('shared_steps')
+    .select('id', { count: 'exact', head: true })
+    .eq('trip_id', id);
+  return shared.error || shared.count === null
+    ? trip
+    : { ...trip, stepCount: Math.max(shared.count, trip.stepCount) };
 }
 
 export function useTrips() {

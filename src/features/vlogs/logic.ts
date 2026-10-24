@@ -9,6 +9,7 @@ export function toVlog(row: SharedMediaRow): MediaItem {
     id: row.id ?? '',
     tripId: row.trip_id ?? '',
     stepId: row.step_id,
+    ownerId: row.owner_id ?? '',
     kind: 'video',
     bucket: row.bucket ?? 'private',
     objectKey: row.object_key,

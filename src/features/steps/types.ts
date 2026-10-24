@@ -15,6 +15,8 @@ export type Step = LatLng & {
   id: string;
   tripId: string;
   tripDayId: string | null;
+  /** Who added it (group trips have several authors); missing on rows not yet synced. */
+  authorId?: string;
   title: string | null;
   story: string | null;
   placeName: string | null;
