@@ -24,7 +24,8 @@ export const chatKeys = {
 
 export type Message = {
   id: string;
-  tripId: string;
+  /** null for event chat messages (events migration). */
+  tripId: string | null;
   senderId: string;
   body: string | null;
   mediaId: string | null;
@@ -34,7 +35,7 @@ export type Message = {
 
 type MessageRow = {
   id: string;
-  trip_id: string;
+  trip_id: string | null;
   sender_id: string;
   body: string | null;
   media_id: string | null;

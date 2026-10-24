@@ -171,6 +171,108 @@ isOneToOne: false
       referencedColumns: ["trip_id","id"]
     }
                   ]
+                },"event_attendees": {
+                  Row: {
+                    "approved": boolean,"created_at": string,"event_id": string,"removed_at": string | null,"status": Database["public"]['Enums']["event_attendee_status"],"updated_at": string,"user_id": string,"waitlisted_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved"?: boolean,"created_at"?: string,"event_id": string,"removed_at"?: string | null,"status": Database["public"]['Enums']["event_attendee_status"],"updated_at"?: string,"user_id": string,"waitlisted_at"?: string | null
+                  }
+                  Update: {
+                    "approved"?: boolean,"created_at"?: string,"event_id"?: string,"removed_at"?: string | null,"status"?: Database["public"]['Enums']["event_attendee_status"],"updated_at"?: string,"user_id"?: string,"waitlisted_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_attendees_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_attendees_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "shared_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_attendees_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_reports": {
+                  Row: {
+                    "created_at": string,"details": string | null,"event_id": string | null,"id": string,"message_id": string | null,"reason": Database["public"]['Enums']["report_reason"],"reported_user_id": string | null,"reporter_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"details"?: string | null,"event_id"?: string | null,"id"?: string,"message_id"?: string | null,"reason": Database["public"]['Enums']["report_reason"],"reported_user_id"?: string | null,"reporter_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"details"?: string | null,"event_id"?: string | null,"id"?: string,"message_id"?: string | null,"reason"?: Database["public"]['Enums']["report_reason"],"reported_user_id"?: string | null,"reporter_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_reports_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_reports_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "shared_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_reports_message_id_fkey"
+      columns: ["message_id"]
+isOneToOne: false
+      referencedRelation: "messages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_reports_reported_user_id_fkey"
+      columns: ["reported_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_reports_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "area_location": unknown,"cancelled_at": string | null,"capacity": number | null,"city": string | null,"country_code": string | null,"created_at": string,"description": string | null,"ends_at": string | null,"hide_exact_location": boolean,"host_id": string,"id": string,"kind": Database["public"]['Enums']["event_kind"],"location": unknown,"map_location": unknown,"meeting_note": string | null,"place_name": string | null,"requires_approval": boolean,"starts_at": string,"title": string,"trip_id": string | null,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area_location": unknown,"cancelled_at"?: string | null,"capacity"?: number | null,"city"?: string | null,"country_code"?: string | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"hide_exact_location"?: boolean,"host_id"?: string,"id"?: string,"kind": Database["public"]['Enums']["event_kind"],"location": unknown,"map_location": unknown,"meeting_note"?: string | null,"place_name"?: string | null,"requires_approval"?: boolean,"starts_at": string,"title": string,"trip_id"?: string | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                  }
+                  Update: {
+                    "area_location"?: unknown,"cancelled_at"?: string | null,"capacity"?: number | null,"city"?: string | null,"country_code"?: string | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"hide_exact_location"?: boolean,"host_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["event_kind"],"location"?: unknown,"map_location"?: unknown,"meeting_note"?: string | null,"place_name"?: string | null,"requires_approval"?: boolean,"starts_at"?: string,"title"?: string,"trip_id"?: string | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_host_id_fkey"
+      columns: ["host_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"expense_splits": {
                   Row: {
                     "created_at": string,"expense_id": string,"settled": boolean,"settled_at": string | null,"share": number,"trip_id": string,"user_id": string
@@ -417,17 +519,29 @@ isOneToOne: false
                   ]
                 },"messages": {
                   Row: {
-                    "body": string | null,"created_at": string,"edited_at": string | null,"id": string,"media_id": string | null,"sender_id": string,"trip_id": string
+                    "body": string | null,"created_at": string,"edited_at": string | null,"event_id": string | null,"id": string,"media_id": string | null,"sender_id": string,"trip_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"media_id"?: string | null,"sender_id"?: string,"trip_id": string
+                    "body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"event_id"?: string | null,"id"?: string,"media_id"?: string | null,"sender_id"?: string,"trip_id"?: string | null
                   }
                   Update: {
-                    "body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"media_id"?: string | null,"sender_id"?: string,"trip_id"?: string
+                    "body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"event_id"?: string | null,"id"?: string,"media_id"?: string | null,"sender_id"?: string,"trip_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "messages_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "shared_events"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "messages_media_id_fkey"
       columns: ["media_id"]
 isOneToOne: false
@@ -852,7 +966,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            "shared_expenses": {
+            "shared_events": {
+                  Row: {
+                    "cancelled_at": string | null,"capacity": number | null,"city": string | null,"country_code": string | null,"created_at": string | null,"description": string | null,"ends_at": string | null,"exact_location": boolean | null,"going_count": number | null,"hide_exact_location": boolean | null,"host_avatar_url": string | null,"host_id": string | null,"host_name": string | null,"host_username": string | null,"id": string | null,"kind": Database["public"]['Enums']["event_kind"] | null,"location": unknown,"map_location": unknown,"maybe_count": number | null,"meeting_note": string | null,"my_status": Database["public"]['Enums']["event_attendee_status"] | null,"place_name": string | null,"removed": boolean | null,"requested_count": number | null,"requires_approval": boolean | null,"starts_at": string | null,"title": string | null,"trip_id": string | null,"visibility": Database["public"]['Enums']["visibility"] | null,"waitlist_count": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "events_host_id_fkey"
+      columns: ["host_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shared_expenses": {
                   Row: {
                     "amount": number | null,"amount_home": number | null,"category": Database["public"]['Enums']["expense_category"] | null,"created_at": string | null,"currency": string | null,"home_currency": string | null,"id": string | null,"note": string | null,"payer_id": string | null,"spent_at": string | null,"split_method": Database["public"]['Enums']["split_method"] | null,"step_id": string | null,"trip_day_id": string | null,"trip_id": string | null,"visibility": Database["public"]['Enums']["visibility"] | null
                   }
@@ -945,6 +1073,45 @@ isOneToOne: false
 "create_poll":
 { Args: { "p_allows_multiple"?: boolean,"p_closes_at"?: string,"p_options": (string)[],"p_question": string,"p_trip_id": string }; Returns: string
                            },
+"discover_events":
+{ Args: { "p_after_id"?: string,"p_after_starts_at"?: string,"p_city"?: string,"p_east"?: number,"p_from"?: string,"p_kinds"?: (Database["public"]['Enums']["event_kind"])[],"p_limit"?: number,"p_north"?: number,"p_south"?: number,"p_to"?: string,"p_west"?: number }; Returns: {
+              "cancelled_at": string | null,
+"capacity": number | null,
+"city": string | null,
+"country_code": string | null,
+"created_at": string | null,
+"description": string | null,
+"ends_at": string | null,
+"exact_location": boolean | null,
+"going_count": number | null,
+"hide_exact_location": boolean | null,
+"host_avatar_url": string | null,
+"host_id": string | null,
+"host_name": string | null,
+"host_username": string | null,
+"id": string | null,
+"kind": Database["public"]['Enums']["event_kind"] | null,
+"location": unknown,
+"map_location": unknown,
+"maybe_count": number | null,
+"meeting_note": string | null,
+"my_status": Database["public"]['Enums']["event_attendee_status"] | null,
+"place_name": string | null,
+"removed": boolean | null,
+"requested_count": number | null,
+"requires_approval": boolean | null,
+"starts_at": string | null,
+"title": string | null,
+"trip_id": string | null,
+"visibility": Database["public"]['Enums']["visibility"] | null,
+"waitlist_count": number | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "shared_events"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "ensure_trip_day":
 { Args: { "p_date": string,"p_trip_id": string }; Returns: string
                            },
@@ -983,17 +1150,26 @@ isOneToOne: false
 "refund_ai_credit":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"remove_event_attendee":
+{ Args: { "p_event_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "remove_trip_member":
 { Args: { "p_trip_id": string,"p_user_id": string }; Returns: undefined
                            },
 "request_to_join_trip":
 { Args: { "p_trip_id": string }; Returns: Database["public"]['Enums']["member_status"]
                            },
+"respond_to_event_request":
+{ Args: { "p_approve": boolean,"p_event_id": string,"p_user_id": string }; Returns: Database["public"]['Enums']["event_attendee_status"]
+                           },
 "respond_to_join_request":
 { Args: { "p_approve": boolean,"p_trip_id": string,"p_user_id": string }; Returns: undefined
                            },
 "respond_to_trip_invitation":
 { Args: { "p_accept": boolean,"p_trip_id": string }; Returns: undefined
+                           },
+"rsvp_event":
+{ Args: { "p_event_id": string,"p_status": Database["public"]['Enums']["event_attendee_status"] }; Returns: Database["public"]['Enums']["event_attendee_status"]
                            },
 "set_expense_splits":
 { Args: { "p_expense_id": string,"p_method": Database["public"]['Enums']["split_method"],"p_splits": Json }; Returns: undefined
@@ -1026,7 +1202,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","follow_status": "pending"|"accepted","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","member_status": "invited"|"requested"|"joined"|"left","report_reason": "spam"|"harassment"|"inappropriate"|"privacy"|"other","split_method": "equal"|"percent"|"custom","trip_role": "owner"|"co_organizer"|"member"|"viewer","visibility": "public"|"followers"|"selected"|"private"
+            "event_attendee_status": "going"|"maybe"|"waitlist"|"declined"|"requested","event_kind": "meetup"|"hike"|"festival"|"tour","expense_category": "food"|"transport"|"accommodation"|"activities"|"shopping"|"visa"|"other","follow_status": "pending"|"accepted","location_precision": "exact"|"city"|"country"|"hidden","media_bucket": "private"|"public","media_kind": "photo"|"video","member_status": "invited"|"requested"|"joined"|"left","report_reason": "spam"|"harassment"|"inappropriate"|"privacy"|"other","split_method": "equal"|"percent"|"custom","trip_role": "owner"|"co_organizer"|"member"|"viewer","visibility": "public"|"followers"|"selected"|"private"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1146,7 +1322,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"follow_status": ["pending", "accepted"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"member_status": ["invited", "requested", "joined", "left"],"report_reason": ["spam", "harassment", "inappropriate", "privacy", "other"],"split_method": ["equal", "percent", "custom"],"trip_role": ["owner", "co_organizer", "member", "viewer"],"visibility": ["public", "followers", "selected", "private"]
+            "event_attendee_status": ["going", "maybe", "waitlist", "declined", "requested"],"event_kind": ["meetup", "hike", "festival", "tour"],"expense_category": ["food", "transport", "accommodation", "activities", "shopping", "visa", "other"],"follow_status": ["pending", "accepted"],"location_precision": ["exact", "city", "country", "hidden"],"media_bucket": ["private", "public"],"media_kind": ["photo", "video"],"member_status": ["invited", "requested", "joined", "left"],"report_reason": ["spam", "harassment", "inappropriate", "privacy", "other"],"split_method": ["equal", "percent", "custom"],"trip_role": ["owner", "co_organizer", "member", "viewer"],"visibility": ["public", "followers", "selected", "private"]
           }
         }
 } as const
