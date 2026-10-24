@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 
 import { Card, Icon, Text, useTheme } from '@/components/ui';
-import { isTempId } from '@/lib/infinitePages';
 import { strings } from '@/lib/strings';
 
+import { useIsUnsynced } from '../../offline/useUnsynced';
 import { formatDate } from '../dates';
 import type { Trip } from '../types';
 import { visibilityIcon } from './VisibilityPicker';
@@ -14,7 +14,7 @@ type TripCardProps = { trip: Trip; onPress: () => void };
 
 export function TripCard({ trip, onPress }: TripCardProps) {
   const { colors } = useTheme();
-  const saving = isTempId(trip.id);
+  const unsynced = useIsUnsynced(trip.id);
   const visibility = trip.visibility === 'public' ? 'public' : 'private';
   const dates = t.dateRange(
     formatDate(trip.start_date),
@@ -23,10 +23,11 @@ export function TripCard({ trip, onPress }: TripCardProps) {
 
   return (
     <Card
-      // Optimistic rows can't be opened until the server gives them a real id.
-      onPress={saving ? undefined : onPress}
-      accessibilityLabel={`${trip.title}. ${dates}. ${t.stepCount(trip.stepCount)}`}
-      className={saving ? 'opacity-60' : ''}
+      onPress={onPress}
+      accessibilityLabel={[trip.title, dates, t.stepCount(trip.stepCount)]
+        .concat(unsynced ? [strings.offline.notSynced] : [])
+        .join('. ')}
+      className={unsynced ? 'opacity-70' : ''}
     >
       <View className="flex-row items-center gap-4">
         {/* Placeholder until covers arrive with photos (T-2.1). */}
@@ -52,7 +53,11 @@ export function TripCard({ trip, onPress }: TripCardProps) {
             </View>
           </View>
         </View>
-        {saving ? null : <Icon name="chevron-forward" size={18} color={colors.inkMuted} />}
+        <Icon
+          name={unsynced ? 'cloud-upload-outline' : 'chevron-forward'}
+          size={18}
+          color={colors.inkMuted}
+        />
       </View>
     </Card>
   );

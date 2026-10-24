@@ -865,6 +865,16 @@ export const strings = {
     toastSuccessMessage: 'Step added to Day 3.',
     toastErrorMessage: 'Could not upload photo. Try again.',
   },
+  offline: {
+    offline: 'Offline · showing saved trips',
+    offlineWaiting: (n: number) =>
+      n === 1 ? 'Offline · 1 change will sync later' : `Offline · ${n} changes will sync later`,
+    syncing: (n: number) => (n === 1 ? 'Syncing 1 change…' : `Syncing ${n} changes…`),
+    conflictNewer: 'This was changed on another device more recently, so that version was kept.',
+    conflictDeleted: 'This was deleted on another device, so your offline change was dropped.',
+    syncFailed: (reason: string) => `A change couldn’t be saved. ${reason}`,
+    notSynced: 'Not synced yet',
+  },
   tracking: {
     title: 'Trip tracking',
     body: 'Records your route in the background so your map draws itself. Only you can see it.',

@@ -1,16 +1,29 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import {
   findInPages,
   prependToPages,
   removeFromPages,
-  tempId,
   updateInPages,
   type Pages,
 } from '@/lib/infinitePages';
 import { supabase } from '@/lib/supabase';
 
 import { syncMediaBuckets } from '../media/sync';
+import {
+  assertEditWins,
+  isAlreadyInserted,
+  offlineMutation,
+  rememberOwnWrite,
+  reportSyncIssue,
+  type EditStamp,
+} from '../offline/sync';
 
 import type { Trip, TripInput } from './types';
 
@@ -21,6 +34,12 @@ export const tripKeys = {
   all: ['trips'] as const,
   list: () => [...tripKeys.all, 'list'] as const,
   detail: (id: string) => [...tripKeys.all, 'detail', id] as const,
+};
+
+export const tripMutationKeys = {
+  create: [...tripKeys.all, 'create'] as const,
+  update: [...tripKeys.all, 'update'] as const,
+  delete: [...tripKeys.all, 'delete'] as const,
 };
 
 type TripWithCountRow = Omit<Trip, 'stepCount'> & { steps: { count: number }[] };
@@ -91,109 +110,150 @@ export function useTrip(id: string) {
   });
 }
 
-export function useCreateTrip() {
-  const queryClient = useQueryClient();
+/**
+ * Writes are queued while offline (see features/offline). Variables must stay JSON:
+ * they are saved to disk and replayed after a restart. Ids and edit times are made
+ * on the phone when the user saves.
+ */
+export type CreateTripVars = { id: string; input: TripInput; editedAt: string };
+export type UpdateTripVars = { id: string; input: TripInput } & EditStamp;
+export type DeleteTripVars = { id: string };
 
-  return useMutation({
-    mutationFn: async (input: TripInput) => {
-      const { data, error } = await supabase
-        .from('trips')
-        .insert(toColumns(input))
-        .select(tripSelect)
-        .single();
-      if (error) throw error;
-      return toTrip(data);
+type ListContext = { previous: Pages<Trip> | undefined };
+type EditContext = {
+  previousList: Pages<Trip> | undefined;
+  previousDetail: Trip | null | undefined;
+};
+
+/** Called once at start-up, before the saved cache is restored (see setupOfflineMutations). */
+export function registerTripMutations(queryClient: QueryClient) {
+  queryClient.setMutationDefaults<void, Error, CreateTripVars, ListContext>(
+    tripMutationKeys.create,
+    {
+      ...offlineMutation,
+      mutationFn: async ({ id, input }) => {
+        const { data, error } = await supabase
+          .from('trips')
+          .insert({ id, ...toColumns(input) })
+          .select('updated_at')
+          .maybeSingle();
+        if (error && !isAlreadyInserted(error)) throw error;
+        await rememberOwnWrite(id, data?.updated_at);
+      },
+      onMutate: async ({ id, input, editedAt }) => {
+        await queryClient.cancelQueries({ queryKey: tripKeys.list() });
+        const previous = queryClient.getQueryData<Pages<Trip>>(tripKeys.list());
+        const optimistic: Trip = {
+          ...toColumns(input),
+          id,
+          owner_id: (await currentUserId()) ?? '',
+          allow_join_requests: false,
+          created_at: editedAt,
+          updated_at: editedAt,
+          stepCount: 0,
+        };
+        queryClient.setQueryData<Pages<Trip>>(tripKeys.list(), (data) =>
+          prependToPages(data, optimistic),
+        );
+        // So the new trip opens offline. Literal key: steps/api imports this file.
+        queryClient.setQueryData(tripKeys.detail(id), optimistic);
+        queryClient.setQueryData<Pages<unknown>>(['steps', 'trip', id], {
+          pages: [[]],
+          pageParams: [0],
+        });
+        return { previous };
+      },
+      onError: (error, { id }, context) => {
+        queryClient.setQueryData(tripKeys.list(), context?.previous);
+        queryClient.removeQueries({ queryKey: tripKeys.detail(id) });
+        reportSyncIssue(error);
+      },
+      onSettled: (_data, _error, { id }) =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
+          queryClient.invalidateQueries({ queryKey: tripKeys.detail(id) }),
+        ]),
     },
-    onMutate: async (input) => {
-      await queryClient.cancelQueries({ queryKey: tripKeys.list() });
-      const previous = queryClient.getQueryData<Pages<Trip>>(tripKeys.list());
-      const now = new Date().toISOString();
-      const optimistic: Trip = {
-        ...toColumns(input),
-        id: tempId(),
-        owner_id: (await currentUserId()) ?? '',
-        allow_join_requests: false,
-        created_at: now,
-        updated_at: now,
-        stepCount: 0,
-      };
-      queryClient.setQueryData<Pages<Trip>>(tripKeys.list(), (data) =>
-        prependToPages(data, optimistic),
-      );
-      return { previous };
+  );
+
+  queryClient.setMutationDefaults<void, Error, UpdateTripVars, EditContext>(
+    tripMutationKeys.update,
+    {
+      ...offlineMutation,
+      mutationFn: async ({ id, input, ...edit }) => {
+        const { data: current, error: readError } = await supabase
+          .from('trips')
+          .select('updated_at')
+          .eq('id', id)
+          .maybeSingle();
+        if (readError) throw readError;
+        await assertEditWins(id, current, edit);
+        const { data, error } = await supabase
+          .from('trips')
+          .update(toColumns(input))
+          .eq('id', id)
+          .select('updated_at')
+          .maybeSingle();
+        if (error) throw error;
+        await rememberOwnWrite(id, data?.updated_at);
+      },
+      onMutate: async ({ id, input }) => {
+        await queryClient.cancelQueries({ queryKey: tripKeys.all });
+        const previousList = queryClient.getQueryData<Pages<Trip>>(tripKeys.list());
+        const previousDetail = queryClient.getQueryData<Trip | null>(tripKeys.detail(id));
+        const patch = toColumns(input);
+        queryClient.setQueryData<Pages<Trip>>(tripKeys.list(), (data) =>
+          updateInPages(data, id, patch),
+        );
+        queryClient.setQueryData<Trip | null>(tripKeys.detail(id), (trip) =>
+          trip ? { ...trip, ...patch } : trip,
+        );
+        return { previousList, previousDetail };
+      },
+      onError: (error, { id }, context) => {
+        queryClient.setQueryData(tripKeys.list(), context?.previousList);
+        queryClient.setQueryData(tripKeys.detail(id), context?.previousDetail);
+        reportSyncIssue(error);
+      },
+      // Visibility may have changed: move photos in or out of media-public.
+      onSuccess: () => void syncMediaBuckets(),
+      onSettled: () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
     },
-    onError: (_error, _input, context) => {
-      queryClient.setQueryData(tripKeys.list(), context?.previous);
+  );
+
+  queryClient.setMutationDefaults<void, Error, DeleteTripVars, ListContext>(
+    tripMutationKeys.delete,
+    {
+      ...offlineMutation,
+      mutationFn: async ({ id }) => {
+        const { error } = await supabase.from('trips').delete().eq('id', id);
+        if (error) throw error;
+      },
+      onMutate: async ({ id }) => {
+        await queryClient.cancelQueries({ queryKey: tripKeys.list() });
+        const previous = queryClient.getQueryData<Pages<Trip>>(tripKeys.list());
+        queryClient.setQueryData<Pages<Trip>>(tripKeys.list(), (data) => removeFromPages(data, id));
+        queryClient.removeQueries({ queryKey: tripKeys.detail(id) });
+        return { previous };
+      },
+      onError: (error, _vars, context) => {
+        queryClient.setQueryData(tripKeys.list(), context?.previous);
+        reportSyncIssue(error);
+      },
+      onSettled: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
+          // The deleted trip's steps (and the world map). Literal key: steps/api imports this file.
+          queryClient.invalidateQueries({ queryKey: ['steps'] }),
+        ]),
     },
-    onSuccess: (trip) => {
-      queryClient.setQueryData(tripKeys.detail(trip.id), trip);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
-  });
+  );
 }
 
-export function useUpdateTrip() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: TripInput }) => {
-      const { data, error } = await supabase
-        .from('trips')
-        .update(toColumns(input))
-        .eq('id', id)
-        .select(tripSelect)
-        .single();
-      if (error) throw error;
-      return toTrip(data);
-    },
-    onMutate: async ({ id, input }) => {
-      await queryClient.cancelQueries({ queryKey: tripKeys.all });
-      const previousList = queryClient.getQueryData<Pages<Trip>>(tripKeys.list());
-      const previousDetail = queryClient.getQueryData<Trip | null>(tripKeys.detail(id));
-      const patch = toColumns(input);
-      queryClient.setQueryData<Pages<Trip>>(tripKeys.list(), (data) =>
-        updateInPages(data, id, patch),
-      );
-      queryClient.setQueryData<Trip | null>(tripKeys.detail(id), (trip) =>
-        trip ? { ...trip, ...patch } : trip,
-      );
-      return { previousList, previousDetail };
-    },
-    onError: (_error, { id }, context) => {
-      queryClient.setQueryData(tripKeys.list(), context?.previousList);
-      queryClient.setQueryData(tripKeys.detail(id), context?.previousDetail);
-    },
-    // Visibility may have changed: move photos in or out of media-public.
-    onSuccess: () => void syncMediaBuckets(),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
-  });
-}
-
-export function useDeleteTrip() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('trips').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: tripKeys.list() });
-      const previous = queryClient.getQueryData<Pages<Trip>>(tripKeys.list());
-      queryClient.setQueryData<Pages<Trip>>(tripKeys.list(), (data) => removeFromPages(data, id));
-      return { previous };
-    },
-    onError: (_error, _id, context) => {
-      queryClient.setQueryData(tripKeys.list(), context?.previous);
-    },
-    onSuccess: (_data, id) => {
-      queryClient.removeQueries({ queryKey: tripKeys.detail(id) });
-    },
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: tripKeys.list() }),
-        // The deleted trip's steps (and the world map). Literal key: steps/api imports this file.
-        queryClient.invalidateQueries({ queryKey: ['steps'] }),
-      ]),
-  });
-}
+// The code for these lives in registerTripMutations; the hooks only name the queue entry.
+export const useCreateTrip = () =>
+  useMutation<void, Error, CreateTripVars, ListContext>({ mutationKey: tripMutationKeys.create });
+export const useUpdateTrip = () =>
+  useMutation<void, Error, UpdateTripVars, EditContext>({ mutationKey: tripMutationKeys.update });
+export const useDeleteTrip = () =>
+  useMutation<void, Error, DeleteTripVars, ListContext>({ mutationKey: tripMutationKeys.delete });

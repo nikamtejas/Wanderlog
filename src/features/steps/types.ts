@@ -20,6 +20,8 @@ export type Step = LatLng & {
   placeName: string | null;
   countryCode: string | null;
   arrivedAt: string; // ISO timestamp
+  /** Server version, for offline conflict checks; missing on rows not yet synced. */
+  updatedAt?: string;
   /** null = same as the trip */
   visibility: TripVisibility | null;
 };

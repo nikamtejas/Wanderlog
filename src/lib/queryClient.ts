@@ -7,6 +7,9 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
+      // Trips and steps are saved for offline use for 7 days (features/offline);
+      // a query dropped from memory earlier would also be dropped from the saved cache.
+      gcTime: 7 * 24 * 60 * 60_000,
       retry: 1,
     },
     mutations: {

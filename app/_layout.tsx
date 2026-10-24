@@ -1,6 +1,5 @@
 import '../global.css';
 
-import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
@@ -8,11 +7,16 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { fontAssets, ThemeProvider, ToastProvider } from '@/components/ui';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { OfflineStatus } from '@/features/offline/components/OfflineStatus';
+import { OfflineQueryProvider, setupOfflineMutations } from '@/features/offline/OfflineProvider';
 import { OnboardingProvider } from '@/features/onboarding/OnboardingProvider';
 import { RootNavigator } from '@/features/shell/RootNavigator';
 // Defines the background location task; the OS may start the app just to run it.
 import '@/features/tracking/tracking';
 import { queryClient } from '@/lib/queryClient';
+
+// Before the saved cache is restored, so queued writes from last session can resume.
+setupOfflineMutations(queryClient);
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
@@ -22,17 +26,18 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <QueryClientProvider client={queryClient}>
+      <OfflineQueryProvider client={queryClient}>
         <ThemeProvider>
           <ToastProvider>
             <AuthProvider>
               <OnboardingProvider>
                 <RootNavigator />
               </OnboardingProvider>
+              <OfflineStatus />
             </AuthProvider>
           </ToastProvider>
         </ThemeProvider>
-      </QueryClientProvider>
+      </OfflineQueryProvider>
       <StatusBar style="auto" />
     </GestureHandlerRootView>
   );

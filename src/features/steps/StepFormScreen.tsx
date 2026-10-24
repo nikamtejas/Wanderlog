@@ -14,13 +14,13 @@ import { DateField } from '../trips/components/DateField';
 import { ScreenHeader } from '../trips/components/ScreenHeader';
 import { VisibilityPicker } from '../trips/components/VisibilityPicker';
 import { parseISODate, toISODate, withDate, withTime } from '../trips/dates';
-import { dbErrorMessage } from '../trips/errors';
 import type { Trip, TripVisibility } from '../trips/types';
 import { hasErrors } from '../trips/validation';
-import { useCreateStep, useDeleteStep, useStep, useUpdateStep } from './api';
+import { newId, nowISO } from '../offline/sync';
+import { storeStepInput, useCreateStep, useDeleteStep, useStep, useUpdateStep } from './api';
 import { PlacePicker } from './components/PlacePicker';
 import type { StepPrefill } from './prefill';
-import type { Place, Step, StepInput } from './types';
+import type { Place, Step } from './types';
 import { validateStep, type StepErrors } from './validation';
 
 const s = strings.steps;
@@ -165,16 +165,20 @@ function StepForm({ trip, step, prefill, tripChoices, onChooseTrip }: StepFormPr
     const nextErrors = validateStep(draft, tripDates);
     setErrors(nextErrors);
     if (hasErrors(nextErrors) || !place) return;
-    const input: StepInput = { ...draft, place };
-    const onError = (error: Error) => toast.show({ message: dbErrorMessage(error), type: 'error' });
+    const input = storeStepInput({ ...draft, place });
 
-    // The timeline updates right away (optimistic); the request finishes in the background
-    // and the change is rolled back with an error toast if it fails.
+    // The timeline updates right away (optimistic); the request runs now or, when offline,
+    // once the connection is back. Failures roll back with a toast from OfflineStatus.
     if (step) {
-      updateStep.mutate({ id: step.id, input }, { onError });
+      updateStep.mutate({
+        id: step.id,
+        input,
+        editedAt: nowISO(),
+        baseUpdatedAt: step.updatedAt ?? null,
+      });
       toast.show({ message: s.saved, type: 'success' });
     } else {
-      createStep.mutate(input, { onError });
+      createStep.mutate({ id: newId(), input, editedAt: nowISO() });
       toast.show({ message: s.added, type: 'success' });
     }
     router.back();
@@ -183,10 +187,7 @@ function StepForm({ trip, step, prefill, tripChoices, onChooseTrip }: StepFormPr
   const remove = () => {
     if (!step) return;
     setConfirmingDelete(false);
-    deleteStep.mutate(
-      { id: step.id, tripId: trip.id },
-      { onError: (error) => toast.show({ message: dbErrorMessage(error), type: 'error' }) },
-    );
+    deleteStep.mutate({ id: step.id, tripId: trip.id });
     toast.show({ message: s.deleted });
     router.back();
   };
