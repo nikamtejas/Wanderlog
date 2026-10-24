@@ -6,6 +6,7 @@ import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  Button,
   Chip,
   EmptyState,
   Icon,
@@ -78,7 +79,16 @@ export function FeedScreen() {
 
   const header = (
     <View className="gap-4 pb-6 pt-4">
-      <Text variant="display">{f.title}</Text>
+      <View className="flex-row items-center justify-between gap-2">
+        <Text variant="display">{f.title}</Text>
+        <Button
+          label={strings.events.openEvents}
+          icon="calendar-outline"
+          variant="secondary"
+          accessibilityHint={strings.events.openEventsHint}
+          onPress={() => router.push('/events')}
+        />
+      </View>
       <View className="flex-row gap-2">
         <Chip
           label={f.following}

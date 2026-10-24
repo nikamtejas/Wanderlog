@@ -23,7 +23,7 @@ import type {
 
 const PAGE_SIZE = 30;
 /** The map shows at most this many events per box; zooming in shows more. */
-const MAP_LIMIT = 100;
+export const MAP_LIMIT = 100;
 const profileColumns = 'id, username, display_name, avatar_url, is_private';
 
 export const eventKeys = {
