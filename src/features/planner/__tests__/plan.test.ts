@@ -4,9 +4,11 @@ import {
   estimateIn,
   moveStop,
   nextPosition,
+  planRows,
   sortStops,
   totalNights,
 } from '../plan';
+import { parseCost, parseNights, validateStop } from '../validation';
 
 const stop = (id: string, plannedDate: string | null, position: number) => ({
   id,
@@ -86,5 +88,47 @@ describe('costs and budget', () => {
       budgetStatus({ total: 1200, currency: 'EUR', missing: [] }, { amount: 1000, currency: 'EUR' })
         .over,
     ).toBe(true);
+  });
+});
+
+describe('planRows', () => {
+  it('adds a heading whenever the date changes', () => {
+    const rows = planRows([
+      stop('a', '2027-07-01', 1),
+      stop('b', '2027-07-01', 2),
+      stop('c', null, 1),
+    ]);
+    expect(rows.map((r) => (r.type === 'date' ? `# ${r.date}` : r.stop.id))).toEqual([
+      '# 2027-07-01',
+      'a',
+      'b',
+      '# null',
+      'c',
+    ]);
+  });
+});
+
+describe('stop form values', () => {
+  it('reads nights and costs, empty meaning none', () => {
+    expect(parseNights('')).toBeNull();
+    expect(parseNights(' 3 ')).toBe(3);
+    expect(parseNights('366')).toBeNaN();
+    expect(parseNights('2.5')).toBeNaN();
+    expect(parseCost('')).toBeNull();
+    expect(parseCost('0')).toBe(0);
+    expect(parseCost('0,00')).toBe(0);
+    expect(parseCost('1 234,50')).toBe(1234.5);
+    expect(parseCost('abc')).toBeNaN();
+  });
+
+  it('needs a place or a name, and valid numbers', () => {
+    expect(validateStop({ place: null, title: ' ', nights: '', cost: '' })).toEqual({
+      place: expect.any(String),
+    });
+    expect(validateStop({ place: null, title: 'Castle', nights: '400', cost: 'x' })).toEqual({
+      nights: expect.any(String),
+      cost: expect.any(String),
+    });
+    expect(validateStop({ place: {}, title: '', nights: '2', cost: '80' })).toEqual({});
   });
 });

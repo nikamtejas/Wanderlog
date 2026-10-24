@@ -100,3 +100,25 @@ export function budgetStatus(estimate: PlanEstimate, budget: TripBudget): Budget
     share: budget.amount > 0 ? estimate.total / budget.amount : estimate.total > 0 ? Infinity : 0,
   };
 }
+
+export type PlanRow<T> =
+  | { type: 'date'; key: string; date: string | null }
+  | { type: 'stop'; key: string; stop: T; index: number };
+
+/** Sorted stops with a heading whenever the date changes (index: position in `stops`). */
+export function planRows<T extends Pick<PlannedStop, 'id' | 'plannedDate'>>(
+  stops: readonly T[],
+): PlanRow<T>[] {
+  const rows: PlanRow<T>[] = [];
+  stops.forEach((stop, index) => {
+    if (index === 0 || stops[index - 1]!.plannedDate !== stop.plannedDate) {
+      rows.push({
+        type: 'date',
+        key: `date-${stop.plannedDate ?? 'none'}`,
+        date: stop.plannedDate,
+      });
+    }
+    rows.push({ type: 'stop', key: stop.id, stop, index });
+  });
+  return rows;
+}
