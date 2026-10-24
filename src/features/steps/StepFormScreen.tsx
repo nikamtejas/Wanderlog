@@ -19,6 +19,7 @@ import type { Trip, TripVisibility } from '../trips/types';
 import { hasErrors } from '../trips/validation';
 import { useCreateStep, useDeleteStep, useStep, useUpdateStep } from './api';
 import { PlacePicker } from './components/PlacePicker';
+import type { StepPrefill } from './prefill';
 import type { Place, Step, StepInput } from './types';
 import { validateStep, type StepErrors } from './validation';
 
@@ -29,12 +30,18 @@ type StepFormScreenProps = {
   tripId?: string;
   /** Edit this step instead of creating one. */
   stepId?: string;
+  /** Prefill for a new step, e.g. a place where tracking noticed a stop. */
+  prefill?: StepPrefill;
 };
 
-export function StepFormScreen({ tripId, stepId }: StepFormScreenProps) {
+export function StepFormScreen({ tripId, stepId, prefill }: StepFormScreenProps) {
   return (
     <SafeAreaView className="flex-1 bg-canvas" edges={['top', 'bottom']}>
-      {stepId ? <EditStep stepId={stepId} tripId={tripId} /> : <NewStep tripId={tripId} />}
+      {stepId ? (
+        <EditStep stepId={stepId} tripId={tripId} />
+      ) : (
+        <NewStep tripId={tripId} prefill={prefill} />
+      )}
     </SafeAreaView>
   );
 }
@@ -48,7 +55,7 @@ function Loading() {
   );
 }
 
-function NewStep({ tripId: initialTripId }: { tripId?: string }) {
+function NewStep({ tripId: initialTripId, prefill }: { tripId?: string; prefill?: StepPrefill }) {
   const trips = useTrips();
   const myTrips = useMemo(() => trips.data?.pages.flat() ?? [], [trips.data]);
   const [chosenId, setChosenId] = useState(initialTripId);
@@ -76,6 +83,7 @@ function NewStep({ tripId: initialTripId }: { tripId?: string }) {
     <StepForm
       key={trip.data.id}
       trip={trip.data}
+      prefill={prefill}
       // Offer the trip choice only when the user didn't come from a trip.
       tripChoices={initialTripId ? undefined : myTrips}
       onChooseTrip={setChosenId}
@@ -127,19 +135,22 @@ function placeFromStep(step: Step): Place {
 type StepFormProps = {
   trip: Trip;
   step?: Step;
+  prefill?: StepPrefill;
   tripChoices?: Trip[];
   onChooseTrip?: (tripId: string) => void;
 };
 
-function StepForm({ trip, step, tripChoices, onChooseTrip }: StepFormProps) {
+function StepForm({ trip, step, prefill, tripChoices, onChooseTrip }: StepFormProps) {
   const toast = useToast();
   const createStep = useCreateStep();
   const updateStep = useUpdateStep();
   const deleteStep = useDeleteStep();
 
-  const [place, setPlace] = useState<Place | null>(step ? placeFromStep(step) : null);
+  const [place, setPlace] = useState<Place | null>(
+    step ? placeFromStep(step) : (prefill?.place ?? null),
+  );
   const [arrivedAt, setArrivedAt] = useState(() =>
-    step ? new Date(step.arrivedAt) : defaultArrival(trip),
+    step ? new Date(step.arrivedAt) : (prefill?.arrivedAt ?? defaultArrival(trip)),
   );
   const [title, setTitle] = useState(step?.title ?? '');
   const [story, setStory] = useState(step?.story ?? '');

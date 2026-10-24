@@ -34,7 +34,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Wanderlog uses your location to add the places you visit to your trips."
+          "locationWhenInUsePermission": "Wanderlog uses your location to add the places you visit to your trips.",
+          "locationAlwaysAndWhenInUsePermission": "If you turn on trip tracking, Wanderlog records your route in the background so your trip map draws itself and places where you stopped are suggested as steps. Your route stays private and you can turn tracking off at any time.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       "@react-native-community/datetimepicker",
@@ -46,7 +50,8 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true

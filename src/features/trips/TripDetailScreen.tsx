@@ -30,6 +30,7 @@ import { useTripSteps } from '../steps/api';
 import { StepRow } from '../steps/components/StepRow';
 import { groupStepsByDay, toTimelineRows, type TimelineRow } from '../steps/grouping';
 import type { Step } from '../steps/types';
+import { TrackingCard } from '../tracking/components/TrackingCard';
 import { useTrip } from './api';
 import { ScreenHeader } from './components/ScreenHeader';
 import { visibilityIcon } from './components/VisibilityPicker';
@@ -90,7 +91,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
           <Skeleton height={88} radius={16} />
         </View>
       ) : trip ? (
-        <Timeline trip={trip} access={access} />
+        <Timeline trip={trip} access={access} isOwner={isOwner} />
       ) : tripQuery.isError ? (
         <EmptyState
           icon="cloud-offline-outline"
@@ -105,7 +106,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   );
 }
 
-function Timeline({ trip, access }: { trip: Trip; access: TripAccess }) {
+function Timeline({ trip, access, isOwner }: { trip: Trip; access: TripAccess; isOwner: boolean }) {
   const { colors } = useTheme();
   const stepsQuery = useTripSteps(trip.id);
   const steps = useMemo(() => stepsQuery.data?.pages.flat() ?? [], [stepsQuery.data]);
@@ -129,7 +130,13 @@ function Timeline({ trip, access }: { trip: Trip; access: TripAccess }) {
         }
       }}
       ListHeaderComponent={
-        <TripHeader trip={trip} steps={steps} access={access} onAddStep={addStep} />
+        <TripHeader
+          trip={trip}
+          steps={steps}
+          access={access}
+          isOwner={isOwner}
+          onAddStep={addStep}
+        />
       }
       ListEmptyComponent={
         stepsQuery.isPending ? (
@@ -161,11 +168,14 @@ function TripHeader({
   trip,
   steps,
   access,
+  isOwner,
   onAddStep,
 }: {
   trip: Trip;
   steps: readonly Step[];
   access: TripAccess;
+  /** Only the owner records the trip's route (route_points is owner-only). */
+  isOwner: boolean;
   onAddStep: () => void;
 }) {
   const { colors } = useTheme();
@@ -207,6 +217,7 @@ function TripHeader({
           />
         ) : null}
       </View>
+      {isOwner ? <TrackingCard tripId={trip.id} steps={steps} /> : null}
       <View className="gap-3 pt-4">
         <Text variant="label">{strings.media.sectionTitle}</Text>
         <MediaStrip tripId={trip.id} />
