@@ -20,6 +20,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useMyMembership } from '../groups/api';
 import { canContribute, canManage } from '../groups/roles';
 import { AddMedia } from '../media/components/AddMedia';
+import { ShareTripButton } from '../share/components/ShareTripButton';
 import { usePerson } from '../social/api';
 import { FollowTripButton } from '../social/components/FollowButton';
 import { personName } from '../social/people';
@@ -55,6 +56,8 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   const tripQuery = useTrip(tripId);
   const trip = tripQuery.data;
   const access = useTripAccess(trip);
+  const myId = useAuth().session?.user.id;
+  const isOwner = !!trip && trip.owner_id === myId;
 
   const edit = () => router.push({ pathname: '/trips/[tripId]/edit', params: { tripId } });
 
@@ -64,13 +67,18 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
         leading="back"
         leadingLabel={t.back}
         trailing={
-          trip && access.manage ? (
-            <IconButton
-              icon="create-outline"
-              variant="plain"
-              accessibilityLabel={t.edit}
-              onPress={edit}
-            />
+          trip && (isOwner || access.manage) ? (
+            <View className="flex-row items-center">
+              {isOwner ? <ShareTripButton trip={trip} /> : null}
+              {access.manage ? (
+                <IconButton
+                  icon="create-outline"
+                  variant="plain"
+                  accessibilityLabel={t.edit}
+                  onPress={edit}
+                />
+              ) : null}
+            </View>
           ) : null
         }
       />

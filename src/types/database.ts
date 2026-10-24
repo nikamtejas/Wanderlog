@@ -641,6 +641,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"share_links": {
+                  Row: {
+                    "created_at": string,"created_by": string,"id": string,"revoked_at": string | null,"show_expenses": boolean,"token": string,"trip_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"revoked_at"?: string | null,"show_expenses"?: boolean,"token"?: string,"trip_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"revoked_at"?: string | null,"show_expenses"?: boolean,"token"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "share_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "share_links_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"steps": {
                   Row: {
                     "arrived_at": string,"author_id": string,"country_code": string | null,"created_at": string,"departed_at": string | null,"id": string,"location": unknown,"location_precision": Database["public"]['Enums']["location_precision"],"place_name": string | null,"publish_after": string | null,"story": string | null,"title": string | null,"trip_day_id": string | null,"trip_id": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"] | null
@@ -951,6 +977,9 @@ isOneToOne: false
                            },
 "settle_up":
 { Args: { "p_trip_id": string,"p_user_id": string }; Returns: number
+                           },
+"share_trip":
+{ Args: { "p_token": string }; Returns: Json
                            },
 "trip_balances":
 { Args: { "p_trip_id": string }; Returns: {
