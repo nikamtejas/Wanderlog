@@ -13,11 +13,15 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+// The web build also renders pages on the server (output: "server"), where there is no
+// window and no stored session: there the client stays signed out and keeps nothing.
+const isServer = typeof window === 'undefined';
+
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: AsyncStorage,
-    autoRefreshToken: true,
-    persistSession: true,
+    storage: isServer ? undefined : AsyncStorage,
+    autoRefreshToken: !isServer,
+    persistSession: !isServer,
     detectSessionInUrl: false,
   },
 });

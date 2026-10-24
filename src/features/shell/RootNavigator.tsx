@@ -63,6 +63,8 @@ export function RootNavigator() {
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}
         />
       </Stack.Protected>
+      {/* Share links open for everyone, signed in or not. */}
+      <Stack.Screen name="share/[token]" />
       <Stack.Screen name="dev/ui" />
     </Stack>
   );
