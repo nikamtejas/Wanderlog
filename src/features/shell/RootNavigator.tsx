@@ -55,6 +55,10 @@ export function RootNavigator() {
         <Stack.Screen name="diary" options={{ presentation: 'modal' }} />
         <Stack.Screen name="steps/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="steps/[stepId]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="events/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="events/[eventId]/index" />
+        <Stack.Screen name="events/[eventId]/edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="events/[eventId]/guests" />
         <Stack.Screen name="connections/[userId]" />
         <Stack.Screen name="connections/requests" />
         <Stack.Screen name="people/[userId]" />

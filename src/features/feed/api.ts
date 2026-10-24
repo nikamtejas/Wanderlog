@@ -305,6 +305,16 @@ export function useReport() {
       reason: ReportReason;
       details?: string;
     }) => {
+      if (target.kind === 'event') {
+        const { error } = await supabase.from('event_reports').insert({
+          event_id: target.eventId,
+          reported_user_id: target.userId,
+          reason,
+          details: details?.trim() || null,
+        });
+        if (error) throw error;
+        return;
+      }
       const { error } = await supabase.from('reports').insert({
         reason,
         details: details?.trim() || null,
