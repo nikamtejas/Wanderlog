@@ -931,6 +931,65 @@ export const strings = {
     eventBody: 'A meetup, hike, festival or tour',
     close: 'Close',
   },
+  memories: {
+    onThisDay: 'On this day',
+    yearsAgo: (n: number) => (n === 1 ? '1 year ago today' : `${n} years ago today`),
+    openMemory: 'Opens this step',
+    more: (n: number) => (n === 1 ? '+1 more memory' : `+${n} more memories`),
+    // Milestones
+    milestoneTitle: 'New milestone!',
+    milestoneDone: 'Lovely',
+    milestones: {
+      first_trip: {
+        title: 'Your first trip',
+        body: 'Every journey starts somewhere. This one is yours.',
+      },
+      first_country: { title: 'Your first country', body: 'The first pin on your world map.' },
+      countries_5: { title: '5 countries', body: 'Five flags and counting.' },
+      countries_10: { title: '10 countries', body: 'Double digits. The world is getting smaller.' },
+      countries_25: {
+        title: '25 countries',
+        body: 'A quarter of a hundred places to call memories.',
+      },
+      countries_50: { title: '50 countries', body: 'Half a hundred. Truly a world traveller.' },
+      km_1000: { title: '1,000 km', body: 'A thousand kilometres of road behind you.' },
+      km_10000: {
+        title: '10,000 km',
+        body: 'Ten thousand kilometres. That’s a quarter of the way around the Earth.',
+      },
+      km_earth: {
+        title: 'Around the world',
+        body: 'You’ve travelled further than the Earth is wide: 40,075 km.',
+      },
+      places_100: { title: '100 places', body: 'A hundred stops, each with a story.' },
+      trips_10: { title: '10 trips', body: 'Ten journeys kept, beautifully.' },
+    },
+    // Trip Wrapped
+    wrapped: 'Trip Wrapped',
+    wrappedYear: (year: number) => `Trip Wrapped ${year}`,
+    wrappedHint: 'Your travel year in a few pages',
+    wrappedBack: 'Back',
+    wrappedLoadError: 'We couldn’t load your year.',
+    retry: 'Try again',
+    wrappedEmpty: (year: number) => `No trips in ${year} yet.`,
+    yourYear: (year: number) => `Your ${year}`,
+    yourYearBody: 'A look back at where you went.',
+    tripsAndDays: (trips: number, days: number) =>
+      `${trips === 1 ? '1 trip' : `${trips} trips`}, ${days === 1 ? '1 day' : `${days} days`} on the road`,
+    distance: (km: string) => `${km} km`,
+    distanceBody: (share: number) =>
+      share >= 1
+        ? 'Further than once around the Earth.'
+        : `${Math.max(1, Math.round(share * 100))}% of the way around the Earth.`,
+    places: (n: number) => (n === 1 ? '1 place' : `${n} places`),
+    countriesTitle: (n: number) => (n === 1 ? '1 country' : `${n} countries`),
+    longestTrip: 'Your longest trip',
+    longestDays: (n: number) => (n === 1 ? '1 day' : `${n} days`),
+    busiestMonth: (month: string) => `Your busiest month: ${month}`,
+    highlights: 'Highlights',
+    seeYou: (year: number) => `See you in ${year}`,
+    seeYouBody: 'Where to next?',
+  },
   vlogs: {
     title: 'Vlogs',
     empty: 'No vlogs for this day yet.',

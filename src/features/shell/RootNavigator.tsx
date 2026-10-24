@@ -6,6 +6,7 @@ import { strings } from '@/lib/strings';
 
 import { useAuth } from '../auth/AuthProvider';
 import { EventReminders } from '../events/components/EventReminders';
+import { MilestoneCelebration } from '../memories/components/MilestoneCelebration';
 import { useOnboarding } from '../onboarding/OnboardingProvider';
 
 /**
@@ -31,6 +32,8 @@ export function RootNavigator() {
     <>
       {/* Keeps event reminders in step and opens an event when a reminder is tapped. */}
       {signedIn ? <EventReminders /> : null}
+      {/* A small celebration when I reach a milestone (first country, 10,000 km…). */}
+      {signedIn ? <MilestoneCelebration /> : null}
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
       >
@@ -71,6 +74,7 @@ export function RootNavigator() {
           <Stack.Screen name="events/[eventId]/guests" />
           <Stack.Screen name="events/[eventId]/chat" />
           <Stack.Screen name="nearby" />
+          <Stack.Screen name="wrapped/[year]" />
           <Stack.Screen name="bucket/[userId]" />
           <Stack.Screen name="bucket/item" options={{ presentation: 'modal' }} />
           <Stack.Screen name="connections/[userId]" />

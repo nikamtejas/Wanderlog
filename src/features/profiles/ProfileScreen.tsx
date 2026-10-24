@@ -9,6 +9,7 @@ import { strings } from '@/lib/strings';
 
 import { useAuth } from '../auth/AuthProvider';
 import { useMediaUrls } from '../media/api';
+import { wrappedYears } from '../memories/wrapped';
 import { useFollowStatus } from '../social/api';
 import { personName } from '../social/people';
 import { ScreenHeader } from '../trips/components/ScreenHeader';
@@ -92,6 +93,12 @@ function ProfileBody({ profile, footer }: { profile: Profile; footer?: ReactElem
     [footprint.data],
   );
   const visited = useMemo(() => visitedCountries(footprint.data?.steps ?? []), [footprint.data]);
+  // The newest year with a trip (this year once it has one).
+  const wrappedYear = useMemo(
+    () =>
+      isMine ? wrappedYears(footprint.data?.trips ?? [], toISODate(new Date()))[0] : undefined,
+    [isMine, footprint.data],
+  );
 
   const name = personName(profile);
   const canFollowTrip = (trip: ProfileTrip) =>
@@ -121,6 +128,16 @@ function ProfileBody({ profile, footer }: { profile: Profile; footer?: ReactElem
           ) : (
             <Skeleton height={200} radius={16} />
           )}
+          {isMine && wrappedYear ? (
+            <Button
+              label={strings.memories.wrappedYear(wrappedYear)}
+              icon="sparkles-outline"
+              accessibilityHint={strings.memories.wrappedHint}
+              onPress={() =>
+                router.push({ pathname: '/wrapped/[year]', params: { year: String(wrappedYear) } })
+              }
+            />
+          ) : null}
           <Button
             label={strings.bucket.open}
             icon="star-outline"

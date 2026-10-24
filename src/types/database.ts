@@ -1249,6 +1249,11 @@ isOneToOne: false
               "from_bucket": Database["public"]['Enums']["media_bucket"],"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string,"object_key": string,"to_bucket": Database["public"]['Enums']["media_bucket"]
             }[]
                            },
+"on_this_day":
+{ Args: { "p_date": string,"p_limit"?: number,"p_time_zone"?: string }; Returns: {
+              "arrived_at": string,"photo_id": string,"photo_object_key": string,"place_name": string,"step_id": string,"title": string,"trip_id": string,"trip_title": string,"years_ago": number
+            }[]
+                           },
 "photo_upload_bucket":
 { Args: { "p_step_id"?: string,"p_trip_id": string }; Returns: Database["public"]['Enums']["media_bucket"]
                            },
