@@ -1,16 +1,16 @@
 import { View } from 'react-native';
 
 import { Card, Text } from '@/components/ui';
-import { isTempId } from '@/lib/infinitePages';
 import { strings } from '@/lib/strings';
 
+import { useIsUnsynced } from '../../offline/useUnsynced';
 import { formatTime } from '../../trips/dates';
 import type { Step } from '../types';
 
 type StepRowProps = { step: Step; number: number; onPress: () => void };
 
 export function StepRow({ step, number, onPress }: StepRowProps) {
-  const saving = isTempId(step.id);
+  const unsynced = useIsUnsynced(step.id);
   const time = formatTime(new Date(step.arrivedAt));
   const heading = step.title ?? step.placeName ?? strings.steps.stepNumber(number);
   // Show the place under a custom title, but not twice.
@@ -18,11 +18,17 @@ export function StepRow({ step, number, onPress }: StepRowProps) {
 
   return (
     <Card
-      onPress={saving ? undefined : onPress}
-      accessibilityLabel={[strings.steps.stepNumber(number), heading, place, time]
+      onPress={onPress}
+      accessibilityLabel={[
+        strings.steps.stepNumber(number),
+        heading,
+        place,
+        time,
+        unsynced ? strings.offline.notSynced : null,
+      ]
         .filter(Boolean)
         .join('. ')}
-      className={saving ? 'opacity-60' : ''}
+      className={unsynced ? 'opacity-70' : ''}
     >
       <View className="flex-row gap-4">
         <View className="h-9 w-9 items-center justify-center rounded-full bg-accent">

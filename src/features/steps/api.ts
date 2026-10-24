@@ -1,10 +1,15 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import {
   appendToPages,
   findInPages,
   removeFromPages,
-  tempId,
   updateInPages,
   type Pages,
 } from '@/lib/infinitePages';
@@ -12,6 +17,14 @@ import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
 
 import { syncMediaBuckets } from '../media/sync';
+import {
+  assertEditWins,
+  isAlreadyInserted,
+  offlineMutation,
+  rememberOwnWrite,
+  reportSyncIssue,
+  type EditStamp,
+} from '../offline/sync';
 import { tripKeys } from '../trips/api';
 import { toISODate } from '../trips/dates';
 import type { TripVisibility } from '../trips/types';
@@ -30,6 +43,12 @@ export const stepKeys = {
   world: () => [...stepKeys.all, 'world'] as const,
 };
 
+export const stepMutationKeys = {
+  create: [...stepKeys.all, 'create'] as const,
+  update: [...stepKeys.all, 'update'] as const,
+  delete: [...stepKeys.all, 'delete'] as const,
+};
+
 export function toStep(row: StepRow): Step {
   return {
     ...parseEwkbPoint(row.location as string),
@@ -41,6 +60,7 @@ export function toStep(row: StepRow): Step {
     placeName: row.place_name,
     countryCode: row.country_code,
     arrivedAt: row.arrived_at,
+    updatedAt: row.updated_at,
     // V1 only writes these two (see TripVisibility).
     visibility: row.visibility as TripVisibility | null,
   };
@@ -126,7 +146,7 @@ export function useStep(id: string, tripId: string | undefined) {
 }
 
 /** Step counts on trip cards and the world map change with every step change. */
-function invalidateTrip(queryClient: ReturnType<typeof useQueryClient>, tripId: string) {
+function invalidateTrip(queryClient: QueryClient, tripId: string) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: stepKeys.byTrip(tripId) }),
     queryClient.invalidateQueries({ queryKey: stepKeys.world() }),
@@ -135,98 +155,150 @@ function invalidateTrip(queryClient: ReturnType<typeof useQueryClient>, tripId: 
   ]);
 }
 
-export function useCreateStep() {
-  const queryClient = useQueryClient();
+/**
+ * Queued writes are saved as JSON (see features/offline), so the arrival time
+ * travels as an ISO string and becomes a Date again when the write runs.
+ */
+export type StoredStepInput = Omit<StepInput, 'arrivedAt'> & { arrivedAt: string };
+export const storeStepInput = (input: StepInput): StoredStepInput => ({
+  ...input,
+  arrivedAt: input.arrivedAt.toISOString(),
+});
+const reviveStepInput = (input: StoredStepInput): StepInput => ({
+  ...input,
+  arrivedAt: new Date(input.arrivedAt),
+});
 
-  return useMutation({
-    mutationFn: async (input: StepInput) => {
-      const { data, error } = await supabase
-        .from('steps')
-        .insert(await toColumns(input))
-        .select('*')
-        .single();
-      if (error) throw error;
-      return toStep(data);
+export type CreateStepVars = { id: string; input: StoredStepInput; editedAt: string };
+export type UpdateStepVars = { id: string; input: StoredStepInput } & EditStamp;
+export type DeleteStepVars = { id: string; tripId: string };
+
+type ListContext = { previous: Pages<Step> | undefined };
+type EditContext = {
+  previousList: Pages<Step> | undefined;
+  previousDetail: Step | null | undefined;
+};
+
+/** Called once at start-up, before the saved cache is restored (see setupOfflineMutations). */
+export function registerStepMutations(queryClient: QueryClient) {
+  queryClient.setMutationDefaults<void, Error, CreateStepVars, ListContext>(
+    stepMutationKeys.create,
+    {
+      ...offlineMutation,
+      mutationFn: async ({ id, input }) => {
+        const columns = await toColumns(reviveStepInput(input));
+        const { data, error } = await supabase
+          .from('steps')
+          .insert({ id, ...columns })
+          .select('updated_at')
+          .maybeSingle();
+        if (error && !isAlreadyInserted(error)) throw error;
+        await rememberOwnWrite(id, data?.updated_at);
+      },
+      onMutate: async ({ id, input }) => {
+        const key = stepKeys.byTrip(input.tripId);
+        await queryClient.cancelQueries({ queryKey: key });
+        const previous = queryClient.getQueryData<Pages<Step>>(key);
+        const optimistic = toOptimisticStep(id, reviveStepInput(input), null);
+        // The timeline sorts by arrival, so appending is enough.
+        queryClient.setQueryData<Pages<Step>>(key, (data) => appendToPages(data, optimistic));
+        queryClient.setQueryData(stepKeys.detail(id), optimistic);
+        return { previous };
+      },
+      onError: (error, { id, input }, context) => {
+        queryClient.setQueryData(stepKeys.byTrip(input.tripId), context?.previous);
+        queryClient.removeQueries({ queryKey: stepKeys.detail(id) });
+        reportSyncIssue(error);
+      },
+      onSettled: (_data, _error, { input }) => invalidateTrip(queryClient, input.tripId),
     },
-    onMutate: async (input) => {
-      const key = stepKeys.byTrip(input.tripId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<Pages<Step>>(key);
-      // The timeline sorts by arrival, so appending is enough.
-      queryClient.setQueryData<Pages<Step>>(key, (data) =>
-        appendToPages(data, toOptimisticStep(tempId(), input, null)),
-      );
-      return { previous };
+  );
+
+  queryClient.setMutationDefaults<void, Error, UpdateStepVars, EditContext>(
+    stepMutationKeys.update,
+    {
+      ...offlineMutation,
+      mutationFn: async ({ id, input, ...edit }) => {
+        const { data: current, error: readError } = await supabase
+          .from('steps')
+          .select('updated_at')
+          .eq('id', id)
+          .maybeSingle();
+        if (readError) throw readError;
+        await assertEditWins(id, current, edit);
+        const columns = await toColumns(reviveStepInput(input));
+        const { data, error } = await supabase
+          .from('steps')
+          .update(columns)
+          .eq('id', id)
+          .select('updated_at')
+          .maybeSingle();
+        if (error) throw error;
+        await rememberOwnWrite(id, data?.updated_at);
+      },
+      onMutate: async ({ id, input }) => {
+        const key = stepKeys.byTrip(input.tripId);
+        await queryClient.cancelQueries({ queryKey: stepKeys.all });
+        const previousList = queryClient.getQueryData<Pages<Step>>(key);
+        const previousDetail = queryClient.getQueryData<Step | null>(stepKeys.detail(id));
+        const existing = findInPages(previousList, id);
+        const optimistic = toOptimisticStep(
+          id,
+          reviveStepInput(input),
+          existing?.tripDayId ?? null,
+        );
+        queryClient.setQueryData<Pages<Step>>(key, (data) => updateInPages(data, id, optimistic));
+        queryClient.setQueryData(stepKeys.detail(id), optimistic);
+        return { previousList, previousDetail };
+      },
+      onError: (error, { id, input }, context) => {
+        queryClient.setQueryData(stepKeys.byTrip(input.tripId), context?.previousList);
+        queryClient.setQueryData(stepKeys.detail(id), context?.previousDetail);
+        reportSyncIssue(error);
+      },
+      // Visibility may have changed: move the step's photos to the right bucket.
+      onSuccess: () => void syncMediaBuckets(),
+      onSettled: (_data, _error, { id, input }) =>
+        Promise.all([
+          invalidateTrip(queryClient, input.tripId),
+          queryClient.invalidateQueries({ queryKey: stepKeys.detail(id) }),
+        ]),
     },
-    onError: (_error, input, context) => {
-      queryClient.setQueryData(stepKeys.byTrip(input.tripId), context?.previous);
+  );
+
+  queryClient.setMutationDefaults<void, Error, DeleteStepVars, ListContext>(
+    stepMutationKeys.delete,
+    {
+      ...offlineMutation,
+      mutationFn: async ({ id }) => {
+        const { error } = await supabase.from('steps').delete().eq('id', id);
+        if (error) throw error;
+      },
+      onMutate: async ({ id, tripId }) => {
+        const key = stepKeys.byTrip(tripId);
+        await queryClient.cancelQueries({ queryKey: key });
+        const previous = queryClient.getQueryData<Pages<Step>>(key);
+        queryClient.setQueryData<Pages<Step>>(key, (data) => removeFromPages(data, id));
+        return { previous };
+      },
+      onError: (error, { tripId }, context) => {
+        queryClient.setQueryData(stepKeys.byTrip(tripId), context?.previous);
+        reportSyncIssue(error);
+      },
+      onSuccess: (_data, { id }) => {
+        queryClient.removeQueries({ queryKey: stepKeys.detail(id) });
+        // Its photos now belong to the trip, which may change their bucket.
+        void syncMediaBuckets();
+      },
+      onSettled: (_data, _error, { tripId }) => invalidateTrip(queryClient, tripId),
     },
-    onSettled: (_data, _error, input) => invalidateTrip(queryClient, input.tripId),
-  });
+  );
 }
 
-export function useUpdateStep() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: StepInput }) => {
-      const { data, error } = await supabase
-        .from('steps')
-        .update(await toColumns(input))
-        .eq('id', id)
-        .select('*')
-        .single();
-      if (error) throw error;
-      return toStep(data);
-    },
-    onMutate: async ({ id, input }) => {
-      const key = stepKeys.byTrip(input.tripId);
-      await queryClient.cancelQueries({ queryKey: stepKeys.all });
-      const previousList = queryClient.getQueryData<Pages<Step>>(key);
-      const previousDetail = queryClient.getQueryData<Step | null>(stepKeys.detail(id));
-      const existing = findInPages(previousList, id);
-      const optimistic = toOptimisticStep(id, input, existing?.tripDayId ?? null);
-      queryClient.setQueryData<Pages<Step>>(key, (data) => updateInPages(data, id, optimistic));
-      queryClient.setQueryData(stepKeys.detail(id), optimistic);
-      return { previousList, previousDetail };
-    },
-    onError: (_error, { id, input }, context) => {
-      queryClient.setQueryData(stepKeys.byTrip(input.tripId), context?.previousList);
-      queryClient.setQueryData(stepKeys.detail(id), context?.previousDetail);
-    },
-    // Visibility may have changed: move the step's photos to the right bucket.
-    onSuccess: () => void syncMediaBuckets(),
-    onSettled: (_data, _error, { id, input }) =>
-      Promise.all([
-        invalidateTrip(queryClient, input.tripId),
-        queryClient.invalidateQueries({ queryKey: stepKeys.detail(id) }),
-      ]),
-  });
-}
-
-export function useDeleteStep() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ id }: { id: string; tripId: string }) => {
-      const { error } = await supabase.from('steps').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onMutate: async ({ id, tripId }) => {
-      const key = stepKeys.byTrip(tripId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<Pages<Step>>(key);
-      queryClient.setQueryData<Pages<Step>>(key, (data) => removeFromPages(data, id));
-      return { previous };
-    },
-    onError: (_error, { tripId }, context) => {
-      queryClient.setQueryData(stepKeys.byTrip(tripId), context?.previous);
-    },
-    onSuccess: (_data, { id }) => {
-      queryClient.removeQueries({ queryKey: stepKeys.detail(id) });
-      // Its photos now belong to the trip, which may change their bucket.
-      void syncMediaBuckets();
-    },
-    onSettled: (_data, _error, { tripId }) => invalidateTrip(queryClient, tripId),
-  });
-}
+// The code for these lives in registerStepMutations; the hooks only name the queue entry.
+export const useCreateStep = () =>
+  useMutation<void, Error, CreateStepVars, ListContext>({ mutationKey: stepMutationKeys.create });
+export const useUpdateStep = () =>
+  useMutation<void, Error, UpdateStepVars, EditContext>({ mutationKey: stepMutationKeys.update });
+export const useDeleteStep = () =>
+  useMutation<void, Error, DeleteStepVars, ListContext>({ mutationKey: stepMutationKeys.delete });

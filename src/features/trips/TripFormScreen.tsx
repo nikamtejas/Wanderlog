@@ -6,13 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Chip, EmptyState, Input, Skeleton, useToast } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
+import { newId, nowISO } from '../offline/sync';
+
 import { useCreateTrip, useDeleteTrip, useTrip, useUpdateTrip } from './api';
 import { ConfirmSheet } from './components/ConfirmSheet';
 import { DateField } from './components/DateField';
 import { ScreenHeader } from './components/ScreenHeader';
 import { VisibilityPicker } from './components/VisibilityPicker';
 import { parseISODate, toISODate } from './dates';
-import { dbErrorMessage } from './errors';
 import type { Trip, TripInput, TripVisibility } from './types';
 import { hasErrors, validateTrip, type TripErrors } from './validation';
 
@@ -66,41 +67,34 @@ function TripForm({ trip }: { trip?: Trip }) {
   const [errors, setErrors] = useState<TripErrors>({});
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  const saving = createTrip.isPending || updateTrip.isPending;
-
-  const save = async () => {
+  const save = () => {
     const input: TripInput = { title, description, startDate, endDate, visibility };
     const nextErrors = validateTrip(input);
     setErrors(nextErrors);
     if (hasErrors(nextErrors)) return;
 
-    try {
-      if (trip) {
-        await updateTrip.mutateAsync({ id: trip.id, input });
-        toast.show({ message: t.saved, type: 'success' });
-        router.back();
-      } else {
-        const created = await createTrip.mutateAsync(input);
-        toast.show({ message: t.created, type: 'success' });
-        router.replace({ pathname: '/trips/[tripId]', params: { tripId: created.id } });
-      }
-    } catch (error) {
-      toast.show({ message: dbErrorMessage(error as Error), type: 'error' });
+    // Saved on the phone right away (optimistic); the request runs now or, when
+    // offline, once the connection is back. Failures show a toast from OfflineStatus.
+    const editedAt = nowISO();
+    if (trip) {
+      updateTrip.mutate({ id: trip.id, input, editedAt, baseUpdatedAt: trip.updated_at });
+      toast.show({ message: t.saved, type: 'success' });
+      router.back();
+    } else {
+      const id = newId();
+      createTrip.mutate({ id, input, editedAt });
+      toast.show({ message: t.created, type: 'success' });
+      router.replace({ pathname: '/trips/[tripId]', params: { tripId: id } });
     }
   };
 
-  const remove = async () => {
+  const remove = () => {
     if (!trip) return;
-    try {
-      await deleteTrip.mutateAsync(trip.id);
-      setConfirmingDelete(false);
-      toast.show({ message: t.deleted });
-      // Close this modal and the deleted trip's detail screen underneath it.
-      router.dismissTo('/trips');
-    } catch (error) {
-      setConfirmingDelete(false);
-      toast.show({ message: dbErrorMessage(error as Error), type: 'error' });
-    }
+    deleteTrip.mutate({ id: trip.id });
+    setConfirmingDelete(false);
+    toast.show({ message: t.deleted });
+    // Close this modal and the deleted trip's detail screen underneath it.
+    router.dismissTo('/trips');
   };
 
   return (
@@ -160,13 +154,7 @@ function TripForm({ trip }: { trip?: Trip }) {
           value={visibility}
           onChange={(next) => setVisibility(next ?? 'private')}
         />
-        <Button
-          label={saving ? t.saving : trip ? t.save : t.create}
-          size="lg"
-          fullWidth
-          loading={saving}
-          onPress={save}
-        />
+        <Button label={trip ? t.save : t.create} size="lg" fullWidth onPress={save} />
         {trip ? (
           <Button
             label={t.delete}
@@ -183,7 +171,6 @@ function TripForm({ trip }: { trip?: Trip }) {
         body={t.deleteBody}
         confirmLabel={t.deleteConfirm}
         cancelLabel={t.cancel}
-        loading={deleteTrip.isPending}
         onConfirm={remove}
         onClose={() => setConfirmingDelete(false)}
       />
