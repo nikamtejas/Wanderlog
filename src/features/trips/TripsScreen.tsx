@@ -8,6 +8,7 @@ import { EmptyState, IconButton, Skeleton, Text, useTheme } from '@/components/u
 import { strings } from '@/lib/strings';
 
 import { InvitationsCard } from '../groups/components/InvitationsCard';
+import { OnThisDayCard } from '../memories/components/OnThisDayCard';
 import { useTrips } from './api';
 import { TripCard } from './components/TripCard';
 
@@ -55,7 +56,12 @@ export function TripsScreen() {
       ) : (
         <FlashList
           data={trips}
-          ListHeaderComponent={<InvitationsCard />}
+          ListHeaderComponent={
+            <>
+              <InvitationsCard />
+              <OnThisDayCard />
+            </>
+          }
           keyExtractor={(trip) => trip.id}
           renderItem={({ item }) => (
             <TripCard
