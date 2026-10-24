@@ -73,7 +73,9 @@ export function ReportSheet({ target, name, onClose, onBlocked }: ReportSheetPro
         ? f.reportComment
         : target?.kind === 'event'
           ? strings.events.report
-          : f.reportUser(name);
+          : target?.kind === 'event_message'
+            ? strings.events.reportMessage
+            : f.reportUser(name);
 
   return (
     <Sheet
