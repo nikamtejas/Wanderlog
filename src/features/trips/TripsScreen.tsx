@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState, IconButton, Skeleton, Text, useTheme } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
+import { InvitationsCard } from '../groups/components/InvitationsCard';
 import { useTrips } from './api';
 import { TripCard } from './components/TripCard';
 
@@ -54,6 +55,7 @@ export function TripsScreen() {
       ) : (
         <FlashList
           data={trips}
+          ListHeaderComponent={<InvitationsCard />}
           keyExtractor={(trip) => trip.id}
           renderItem={({ item }) => (
             <TripCard
