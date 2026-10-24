@@ -7,6 +7,7 @@ import { Button, Chip, EmptyState, Input, Skeleton, Text, useToast } from '@/com
 import { strings } from '@/lib/strings';
 
 import { AddMedia } from '../media/components/AddMedia';
+import { NearbyButton } from '../nearby/components/NearbyButton';
 import { MediaStrip } from '../media/components/MediaStrip';
 import { useTrip, useTrips } from '../trips/api';
 import { ConfirmSheet } from '../trips/components/ConfirmSheet';
@@ -219,6 +220,7 @@ function StepForm({ trip, step, prefill, tripChoices, onChooseTrip }: StepFormPr
         ) : null}
 
         <PlacePicker value={place} onChange={setPlace} error={errors.place} />
+        {place ? <NearbyButton place={place} /> : null}
 
         <Input
           label={s.title}
