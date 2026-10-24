@@ -55,4 +55,5 @@ export type ReportTarget =
   | { kind: 'comment'; commentId: string; userId: string }
   | { kind: 'user'; userId: string }
   /** userId is the host; the report goes to event_reports. */
-  | { kind: 'event'; eventId: string; userId: string };
+  | { kind: 'event'; eventId: string; userId: string }
+  | { kind: 'event_message'; messageId: string; userId: string };

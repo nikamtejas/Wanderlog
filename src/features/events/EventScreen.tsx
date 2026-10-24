@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -30,6 +30,7 @@ import { RsvpCard } from './components/RsvpCard';
 import { eventUrl, formatCounts, formatEventWhen, formatSpots } from './format';
 import { buildIcs, icsFileName } from './ics';
 import { kindIcons } from './kinds';
+import { syncEventReminders } from './notifications';
 import { useEventChanges } from './realtime';
 import { eventPhase, isInsider } from './rules';
 import type { TravelEvent } from './types';
@@ -38,7 +39,17 @@ const s = strings.events;
 
 export function EventScreen({ eventId }: { eventId: string }) {
   const event = useEvent(eventId);
+  const myId = useAuth().session?.user.id;
   useEventChanges(eventId);
+
+  // Reminders follow what I see here: going (or hosting) schedules them, asking for permission
+  // the first time; maybe, can't go, cancelled or deleted removes them.
+  const data = event.data;
+  const gone = event.isSuccess && !data;
+  useEffect(() => {
+    if (data) void syncEventReminders([data], myId, { ask: true });
+    else if (gone) void syncEventReminders([], myId, { alsoChecked: [eventId] });
+  }, [data, gone, eventId, myId]);
 
   return (
     <SafeAreaView className="flex-1 bg-canvas" edges={['top', 'bottom']}>
@@ -223,6 +234,19 @@ function EventDetails({ event }: { event: TravelEvent }) {
         </Pressable>
 
         {event.description ? <Text>{event.description}</Text> : null}
+
+        {canSeeGuests ? (
+          <Button
+            label={s.openChat}
+            icon="chatbubbles-outline"
+            variant="secondary"
+            fullWidth
+            accessibilityHint={s.openChatHint}
+            onPress={() =>
+              router.push({ pathname: '/events/[eventId]/chat', params: { eventId: event.id } })
+            }
+          />
+        ) : null}
 
         {event.tripId ? (
           <Button
