@@ -34,9 +34,12 @@ const f = strings.feed;
 
 type Row = { comment: Comment; isReply: boolean };
 
+/** What the sheet needs: the step, and its author (who may delete any comment on it). */
+type CommentTarget = Pick<FeedItem, 'id'> & { author: Pick<FeedItem['author'], 'id'> };
+
 type CommentsSheetProps = {
   /** The step whose comments are open; null closes the sheet. */
-  step: FeedItem | null;
+  step: CommentTarget | null;
   onClose: () => void;
 };
 
@@ -49,7 +52,7 @@ export function CommentsSheet({ step, onClose }: CommentsSheetProps) {
   );
 }
 
-function CommentsBody({ step, onClose }: { step: FeedItem; onClose: () => void }) {
+function CommentsBody({ step, onClose }: { step: CommentTarget; onClose: () => void }) {
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
   const toast = useToast();

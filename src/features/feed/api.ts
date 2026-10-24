@@ -1,6 +1,7 @@
 import {
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
   type InfiniteData,
   type QueryClient,
@@ -13,6 +14,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { exploreKeys } from '../explore/api';
 import { socialKeys } from '../social/api';
 import { toPerson, type ProfileRow } from '../social/people';
+import { feedKeys } from './keys';
 import { toFeedItem, toggledLike } from './logic';
 import type { Comment, FeedCursor, FeedItem, FeedScope, ReportReason, ReportTarget } from './types';
 
@@ -22,13 +24,6 @@ import type { Comment, FeedCursor, FeedItem, FeedScope, ReportReason, ReportTarg
 
 const PAGE_SIZE = 20;
 const COMMENT_PAGE_SIZE = 50;
-
-export const feedKeys = {
-  all: ['feed'] as const,
-  lists: () => [...feedKeys.all, 'list'] as const,
-  list: (scope: FeedScope) => [...feedKeys.lists(), scope] as const,
-  comments: (stepId: string) => [...feedKeys.all, 'comments', stepId] as const,
-};
 
 type FeedPages = InfiniteData<FeedItem[], FeedCursor>;
 type CommentPages = InfiniteData<Comment[], FeedCursor>;
@@ -132,7 +127,37 @@ export function useToggleLike() {
       }
     },
     // Explore ranks trips by likes; mark it stale (it refetches only while on screen).
-    onSettled: () => queryClient.invalidateQueries({ queryKey: exploreKeys.all }),
+    onSettled: (_data, _error, { stepId }) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: exploreKeys.all }),
+        queryClient.invalidateQueries({ queryKey: feedKeys.likes(stepId) }),
+      ]),
+  });
+}
+
+/** Likes on one step and whether I liked it, for the step screen (RLS hides blocked people). */
+export function useStepLikes(stepId: string) {
+  const myId = useAuth().session?.user.id;
+  return useQuery({
+    queryKey: feedKeys.likes(stepId),
+    enabled: !!myId && stepId.length > 0,
+    queryFn: async () => {
+      const [all, mine] = await Promise.all([
+        supabase
+          .from('likes')
+          .select('step_id', { count: 'exact', head: true })
+          .eq('step_id', stepId),
+        supabase
+          .from('likes')
+          .select('step_id')
+          .eq('step_id', stepId)
+          .eq('user_id', myId!)
+          .maybeSingle(),
+      ]);
+      if (all.error) throw all.error;
+      if (mine.error) throw mine.error;
+      return { count: all.count ?? 0, liked: !!mine.data };
+    },
   });
 }
 
@@ -356,3 +381,5 @@ export function useBlock() {
       ]),
   });
 }
+
+export { feedKeys };
