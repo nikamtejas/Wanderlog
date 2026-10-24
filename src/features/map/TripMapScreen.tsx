@@ -6,10 +6,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, EmptyState, IconButton, Text, useTheme } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
+import { useAuth } from '../auth/AuthProvider';
+import { useMyMembership, useTripMembers } from '../groups/api';
+import { useTripLiveLocations } from '../live/api';
+import { LiveShareControl } from '../live/components/LiveShareControl';
+import { liveSelectionId, minutesAgo, toLiveMembers } from '../live/members';
+import type { LiveMember } from '../live/types';
+import { useNow } from '../live/useNow';
 import { groupStepsByDay, toTimelineRows } from '../steps/grouping';
 import type { Step } from '../steps/types';
 import { useTrip } from '../trips/api';
-import { formatTime } from '../trips/dates';
+import { formatTime, toISODate } from '../trips/dates';
 import { useTripMapSteps } from './api';
 import { dayColor } from './geojson';
 import { MapUnavailable } from './MapUnavailable';
@@ -25,6 +32,8 @@ export function TripMapScreen({ tripId }: { tripId: string }) {
   const trip = useTrip(tripId);
   const steps = useTripMapSteps(tripId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const live = useLiveMembers(tripId);
+  const tripEnded = !!trip.data?.end_date && trip.data.end_date < toISODate(new Date());
 
   const content = !isMapSupported ? (
     <MapUnavailable />
@@ -39,7 +48,7 @@ export function TripMapScreen({ tripId }: { tripId: string }) {
         onAction={() => void steps.refetch()}
       />
     </View>
-  ) : steps.data.length === 0 ? (
+  ) : steps.data.length === 0 && live.members.length === 0 ? (
     <View className="flex-1 justify-center">
       <EmptyState icon="location-outline" title={m.noStepsTitle} message={m.noStepsBody} />
     </View>
@@ -51,8 +60,14 @@ export function TripMapScreen({ tripId }: { tripId: string }) {
           tripStart={trip.data.start_date}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          live={live.members}
         />
       </Suspense>
+      <LivePreview
+        members={live.members}
+        selectedId={selectedId}
+        onClose={() => setSelectedId(null)}
+      />
       <StepPreview
         steps={steps.data}
         tripStart={trip.data.start_date}
@@ -85,6 +100,77 @@ export function TripMapScreen({ tripId }: { tripId: string }) {
           </View>
         ) : null}
       </View>
+      {live.isGroupMember && isMapSupported ? (
+        <View
+          className="absolute left-4 right-4 gap-2"
+          style={{ top: insets.top + 64 }}
+          pointerEvents="box-none"
+        >
+          <LiveShareControl tripId={tripId} tripEnded={tripEnded} />
+          {live.members.length > 0 ? (
+            <Text variant="caption" className="self-start rounded-full bg-surface px-3 py-1">
+              {strings.live.membersLive(live.members.length)}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Members sharing live, only on trips I've joined with at least one other person. */
+function useLiveMembers(tripId: string) {
+  const myId = useAuth().session?.user.id;
+  const membership = useMyMembership(tripId);
+  const isJoined = membership.data?.status === 'joined';
+  const roster = useTripMembers(tripId);
+  const isGroupMember = isJoined && (roster.data?.length ?? 0) > 1;
+  const locations = useTripLiveLocations(tripId, isGroupMember && isMapSupported);
+  // Ticks so a share that expires while the map is open disappears.
+  const now = useNow();
+  const members = useMemo(
+    () => toLiveMembers(locations.data ?? [], roster.data ?? [], myId, now),
+    [locations.data, roster.data, myId, now],
+  );
+  return { isGroupMember, members };
+}
+
+function LivePreview({
+  members,
+  selectedId,
+  onClose,
+}: {
+  members: readonly LiveMember[];
+  selectedId: string | null;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const now = useNow();
+  const member = members.find((m) => liveSelectionId(m.userId) === selectedId);
+  if (!member) return null;
+  const updated = strings.live.updated(minutesAgo(member.recordedAt, now));
+
+  return (
+    <View className="absolute left-4 right-4" style={{ bottom: insets.bottom + 40 }}>
+      <Card accessibilityLabel={strings.live.markerLabel(member.name, updated)}>
+        <View className="flex-row items-center gap-3">
+          <View className="h-3 w-3 rounded-full" style={{ backgroundColor: member.color }} />
+          <View className="flex-1 gap-0.5">
+            <Text variant="heading" numberOfLines={1}>
+              {member.isMe ? strings.live.you : member.name}
+            </Text>
+            <Text variant="caption" tone="muted">
+              {updated}
+            </Text>
+          </View>
+          <IconButton
+            icon="close"
+            variant="plain"
+            accessibilityLabel={m.closePreview}
+            onPress={onClose}
+          />
+        </View>
+      </Card>
     </View>
   );
 }

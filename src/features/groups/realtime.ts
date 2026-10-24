@@ -3,8 +3,8 @@ import { useEffect, useRef } from 'react';
 
 import { supabase } from '@/lib/supabase';
 
-/** Tables the group_trips_planning migration streams through Supabase Realtime. */
-export type LiveTable = 'messages' | 'poll_votes' | 'packing_items';
+/** Trip tables streamed through Supabase Realtime (group_trips_planning, live_locations). */
+export type LiveTable = 'messages' | 'poll_votes' | 'packing_items' | 'live_locations';
 
 /**
  * Calls `onChange` for every insert, update and delete on `table` for one trip, while mounted.

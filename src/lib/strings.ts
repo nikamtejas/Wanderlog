@@ -877,6 +877,34 @@ export const strings = {
     syncFailed: (reason: string) => `A change couldn’t be saved. ${reason}`,
     notSynced: 'Not synced yet',
   },
+  live: {
+    share: 'Share live location',
+    sheetTitle: 'Share your live location',
+    sheetBody:
+      'Members of this trip see where you are on the trip map. Your hidden zones stay hidden, and sharing stops by itself.',
+    durations: {
+      hour: 'For 1 hour',
+      eight_hours: 'For 8 hours',
+      trip_end: 'Until the trip ends',
+    },
+    safetyTip: 'Only share with people you trust. Meet in public places.',
+    sharingUntil: (time: string) => `Sharing live until ${time}`,
+    stop: 'Stop sharing',
+    started: 'You’re sharing your live location with this trip.',
+    stopped: 'Live location stopped.',
+    startFailed: 'We couldn’t start sharing. Please try again.',
+    stopFailed:
+      'Sharing stopped on this phone, but we couldn’t reach the server. Your last position disappears when the share ends.',
+    tripEnded: 'This trip has ended. Choose 1 or 8 hours instead.',
+    otherTrip: 'You’re sharing live on another trip. Sharing here will stop that one.',
+    you: 'You',
+    updated: (minutes: number) =>
+      minutes === 0 ? 'Updated just now' : `Updated ${minutes} min ago`,
+    membersLive: (n: number) => (n === 1 ? '1 member live' : `${n} members live`),
+    markerLabel: (name: string, updated: string) => `${name}, live. ${updated}`,
+    notificationTitle: 'Sharing your live location',
+    notificationBody: 'Your trip’s members can see where you are. Open Wanderlog to stop.',
+  },
   tracking: {
     title: 'Trip tracking',
     body: 'Records your route in the background so your map draws itself. Only you can see it.',
