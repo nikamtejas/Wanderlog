@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { lazy, Suspense, useMemo, useState } from 'react';
+import { Image } from 'expo-image';
 import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,7 +18,10 @@ import { groupStepsByDay, toTimelineRows } from '../steps/grouping';
 import type { Step } from '../steps/types';
 import { useTrip } from '../trips/api';
 import { formatTime, toISODate } from '../trips/dates';
-import { useTripMapSteps } from './api';
+import { useMediaUrls } from '../media/api';
+import type { MediaUrls } from '../media/types';
+import { useStepCovers, useTripMapSteps } from './api';
+import type { StepCover } from './pins';
 import { dayColor } from './geojson';
 import { MapUnavailable } from './MapUnavailable';
 import { isMapSupported } from './support';
@@ -33,6 +37,10 @@ export function TripMapScreen({ tripId }: { tripId: string }) {
   const steps = useTripMapSteps(tripId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const live = useLiveMembers(tripId);
+  // Pins and the preview card both show each step's first photo.
+  const covers = useStepCovers(tripId, isMapSupported && (steps.data?.length ?? 0) > 0);
+  const coverList = useMemo(() => Object.values(covers.data ?? {}), [covers.data]);
+  const coverUrls = useMediaUrls(coverList);
   const tripEnded = !!trip.data?.end_date && trip.data.end_date < toISODate(new Date());
 
   const content = !isMapSupported ? (
@@ -61,6 +69,8 @@ export function TripMapScreen({ tripId }: { tripId: string }) {
           selectedId={selectedId}
           onSelect={setSelectedId}
           live={live.members}
+          covers={covers.data}
+          coverUrls={coverUrls.data}
         />
       </Suspense>
       <LivePreview
@@ -72,6 +82,8 @@ export function TripMapScreen({ tripId }: { tripId: string }) {
         steps={steps.data}
         tripStart={trip.data.start_date}
         selectedId={selectedId}
+        covers={covers.data}
+        coverUrls={coverUrls.data}
         onClose={() => setSelectedId(null)}
       />
     </>
@@ -188,11 +200,20 @@ type StepPreviewProps = {
   steps: readonly Step[];
   tripStart: string;
   selectedId: string | null;
+  covers: Readonly<Record<string, StepCover>> | undefined;
+  coverUrls: Readonly<Record<string, MediaUrls>> | undefined;
   onClose: () => void;
 };
 
-/** Card for the tapped marker, with the same day and number the map shows. */
-function StepPreview({ steps, tripStart, selectedId, onClose }: StepPreviewProps) {
+/** Card for the tapped marker, with the same day and number the map shows, and its photo. */
+function StepPreview({
+  steps,
+  tripStart,
+  selectedId,
+  covers,
+  coverUrls,
+  onClose,
+}: StepPreviewProps) {
   const insets = useSafeAreaInsets();
   const rows = useMemo(() => toTimelineRows(groupStepsByDay(steps, tripStart)), [steps, tripStart]);
 
@@ -206,10 +227,22 @@ function StepPreview({ steps, tripStart, selectedId, onClose }: StepPreviewProps
 
   const { step, number } = selected;
   const title = step.title ?? step.placeName ?? strings.steps.stepNumber(number);
+  const cover = covers?.[step.id];
+  const photoUri = cover ? coverUrls?.[cover.id]?.['md.jpg'] : undefined;
 
   return (
     <View className="absolute left-4 right-4" style={{ bottom: insets.bottom + 40 }}>
       <Card>
+        {photoUri && cover ? (
+          // The step's photo leads the card, like the pin it came from.
+          <Image
+            source={{ uri: photoUri, cacheKey: `${cover.id}/md.jpg` }}
+            contentFit="cover"
+            transition={200}
+            style={{ height: 140, borderRadius: 12, marginBottom: 12 }}
+            accessible={false}
+          />
+        ) : null}
         <View className="gap-1">
           <View className="flex-row items-center gap-2">
             {/* The caption names the day too, so color is never the only cue. */}

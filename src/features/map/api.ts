@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 
 import { supabase } from '@/lib/supabase';
 
+import { mediaKeys } from '../media/api';
 import { stepKeys, toStep } from '../steps/api';
 import { parseEwkbPoint } from '../steps/geo';
 import type { Step } from '../steps/types';
+import { firstPhotoByStep, MAX_PHOTO_PINS, type StepCover } from './pins';
 
 /**
  * Upper limits so a huge trip can't load unbounded rows. A trip with more steps than
@@ -13,6 +15,8 @@ import type { Step } from '../steps/types';
  */
 const TRIP_MAP_LIMIT = 1000;
 const WORLD_MAP_LIMIT = 5000;
+/** Enough photo rows to find a first photo for every pinned step on a busy trip. */
+const COVER_ROW_LIMIT = MAX_PHOTO_PINS * 12;
 
 /** Every step of one trip, for the trip map. Shares the steps cache prefix so edits refresh it. */
 export function useTripMapSteps(tripId: string) {
@@ -27,6 +31,35 @@ export function useTripMapSteps(tripId: string) {
         .limit(TRIP_MAP_LIMIT);
       if (error) throw error;
       return data.map(toStep);
+    },
+  });
+}
+
+/**
+ * The first photo of each step for the photo pins. Read through shared_media, so a viewer
+ * only gets photos the trip's and the step's privacy let them see.
+ */
+export function useStepCovers(tripId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...mediaKeys.byTrip(tripId), 'step-covers'],
+    enabled,
+    queryFn: async (): Promise<Record<string, StepCover>> => {
+      const { data, error } = await supabase
+        .from('shared_media')
+        .select('id, step_id, object_key')
+        .eq('trip_id', tripId)
+        .eq('kind', 'photo')
+        .not('step_id', 'is', null)
+        .not('object_key', 'is', null)
+        .order('taken_at', { ascending: true, nullsFirst: false })
+        .order('created_at', { ascending: true })
+        .limit(COVER_ROW_LIMIT);
+      if (error) throw error;
+      return firstPhotoByStep(
+        data.flatMap((row) =>
+          row.id ? [{ id: row.id, step_id: row.step_id, object_key: row.object_key }] : [],
+        ),
+      );
     },
   });
 }
