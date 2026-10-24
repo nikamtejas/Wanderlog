@@ -148,6 +148,7 @@ export function registerTripMutations(queryClient: QueryClient) {
           id,
           owner_id: (await currentUserId()) ?? '',
           allow_join_requests: false,
+          template_of: null,
           created_at: editedAt,
           updated_at: editedAt,
           stepCount: 0,
