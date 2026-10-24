@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -30,6 +30,7 @@ import { useTripSteps } from '../steps/api';
 import { StepRow } from '../steps/components/StepRow';
 import { groupStepsByDay, toTimelineRows, type TimelineRow } from '../steps/grouping';
 import type { Step } from '../steps/types';
+import { TemplateSheet } from '../planner/components/TemplateSheet';
 import { TrackingCard } from '../tracking/components/TrackingCard';
 import { useTrip } from './api';
 import { ScreenHeader } from './components/ScreenHeader';
@@ -42,7 +43,7 @@ const t = strings.trips;
 /** What I may do on this trip: the database still decides, this only hides what would fail. */
 export type TripAccess = { contribute: boolean; manage: boolean; outsider: boolean };
 
-function useTripAccess(trip: Trip | null | undefined): TripAccess {
+export function useTripAccess(trip: Trip | null | undefined): TripAccess {
   const myId = useAuth().session?.user.id;
   const membership = useMyMembership(trip?.id ?? '');
   const isOwner = !!trip && trip.owner_id === myId;
@@ -180,6 +181,7 @@ function TripHeader({
 }) {
   const { colors } = useTheme();
   const visibility = trip.visibility === 'public' ? 'public' : 'private';
+  const [copying, setCopying] = useState(false);
 
   return (
     <View className="gap-3 pb-4 pt-2">
@@ -216,6 +218,26 @@ function TripHeader({
             }
           />
         ) : null}
+        {!access.outsider ? (
+          <Button
+            label={strings.planner.open}
+            icon="list-outline"
+            variant="secondary"
+            accessibilityHint={strings.planner.openHint}
+            onPress={() =>
+              router.push({ pathname: '/trips/[tripId]/plan', params: { tripId: trip.id } })
+            }
+          />
+        ) : null}
+        {trip.visibility === 'public' && trip.stepCount > 0 ? (
+          <Button
+            label={strings.planner.useTemplate}
+            icon="copy-outline"
+            variant="secondary"
+            accessibilityHint={strings.planner.useTemplateHint}
+            onPress={() => setCopying(true)}
+          />
+        ) : null}
         {!access.outsider && trip.stepCount > 0 ? (
           <Button
             label={strings.book.open}
@@ -234,6 +256,7 @@ function TripHeader({
         <MediaStrip tripId={trip.id} />
         {access.contribute ? <AddMedia trip={trip} steps={steps} /> : null}
       </View>
+      <TemplateSheet trip={trip} visible={copying} onClose={() => setCopying(false)} />
     </View>
   );
 }
