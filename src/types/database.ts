@@ -1220,6 +1220,11 @@ isOneToOne: false
 "ensure_trip_day":
 { Args: { "p_date": string,"p_trip_id": string }; Returns: string
                            },
+"explore_trips":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_sort"?: string }; Returns: {
+              "countries": (string)[],"cover_height": number,"cover_id": string,"cover_object_key": string,"cover_width": number,"description": string,"end_date": string,"id": string,"like_count": number,"owner_avatar_url": string,"owner_display_name": string,"owner_id": string,"owner_username": string,"rank": number,"recent_like_count": number,"start_date": string,"step_count": number,"title": string
+            }[]
+                           },
 "feed_page":
 { Args: { "p_before"?: string,"p_before_id"?: string,"p_limit"?: number,"p_saved"?: boolean }; Returns: {
               "arrived_at": string,"author_avatar_url": string,"author_display_name": string,"author_id": string,"author_is_private": boolean,"author_username": string,"bookmarked": boolean,"comment_count": number,"country_code": string,"created_at": string,"id": string,"like_count": number,"liked": boolean,"photos": Json,"place_name": string,"story": string,"title": string,"trip_id": string,"trip_title": string

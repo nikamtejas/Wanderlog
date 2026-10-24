@@ -10,6 +10,7 @@ import { useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 
 import { useAuth } from '../auth/AuthProvider';
+import { exploreKeys } from '../explore/api';
 import { socialKeys } from '../social/api';
 import { toPerson, type ProfileRow } from '../social/people';
 import { toFeedItem, toggledLike } from './logic';
@@ -130,6 +131,8 @@ export function useToggleLike() {
         patchFeedItem(queryClient, stepId, { liked, likeCount });
       }
     },
+    // Explore ranks trips by likes; mark it stale (it refetches only while on screen).
+    onSettled: () => queryClient.invalidateQueries({ queryKey: exploreKeys.all }),
   });
 }
 

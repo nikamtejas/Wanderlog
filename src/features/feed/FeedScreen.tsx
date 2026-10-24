@@ -19,6 +19,7 @@ import {
 import { strings } from '@/lib/strings';
 
 import { useAuth } from '../auth/AuthProvider';
+import { ExploreList } from '../explore/ExploreList';
 import { useMediaUrls } from '../media/api';
 import { personName } from '../social/people';
 import { useFeed, useNewStepSignal, useToggleBookmark, useToggleLike } from './api';
@@ -30,12 +31,20 @@ import type { FeedItem, FeedScope } from './types';
 const f = strings.feed;
 const GUTTER = 24;
 
-/** The Feed tab: new steps from the people and trips I follow, or the ones I saved. */
+/** Following and Saved are feed lists; Explore ranks everyone's public trips. */
+type FeedTab = FeedScope | 'explore';
+
+/**
+ * The Feed tab: new steps from the people and trips I follow, public trips on Explore, or the
+ * steps I saved.
+ */
 export function FeedScreen() {
   const { colors } = useTheme();
   const { show: showToast } = useToast();
   const myId = useAuth().session?.user.id;
-  const [scope, setScope] = useState<FeedScope>('following');
+  const [tab, setTab] = useState<FeedTab>('following');
+  // Explore has its own list; the feed query stays on Following meanwhile.
+  const scope: FeedScope = tab === 'saved' ? 'saved' : 'following';
   const [hasNew, setHasNew] = useState(false);
   const [commentsFor, setCommentsFor] = useState<FeedItem | null>(null);
   const [moreFor, setMoreFor] = useState<FeedItem | null>(null);
@@ -73,7 +82,7 @@ export function FeedScreen() {
   const showNewest = () => {
     setHasNew(false);
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
-    if (scope !== 'following') setScope('following');
+    if (tab !== 'following') setTab('following');
     else void feed.refetch();
   };
 
@@ -92,14 +101,20 @@ export function FeedScreen() {
       <View className="flex-row gap-2">
         <Chip
           label={f.following}
-          selected={scope === 'following'}
-          onPress={() => setScope('following')}
+          selected={tab === 'following'}
+          onPress={() => setTab('following')}
+        />
+        <Chip
+          label={f.explore}
+          icon="compass-outline"
+          selected={tab === 'explore'}
+          onPress={() => setTab('explore')}
         />
         <Chip
           label={f.saved}
           icon="bookmark-outline"
-          selected={scope === 'saved'}
-          onPress={() => setScope('saved')}
+          selected={tab === 'saved'}
+          onPress={() => setTab('saved')}
         />
       </View>
     </View>
@@ -107,77 +122,81 @@ export function FeedScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-canvas" edges={['top']}>
-      <FlashList
-        ref={listRef}
-        data={items}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <FeedCard
-            item={item}
-            photoUri={photoUrls.data?.[item.photos[0]?.id ?? '']?.['md.jpg']}
-            onToggleLike={onToggleLike}
-            onComments={setCommentsFor}
-            onToggleBookmark={onToggleBookmark}
-            onMore={item.author.id === myId ? undefined : setMoreFor}
-          />
-        )}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 40 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={feed.isRefetching && !feed.isFetchingNextPage}
-            onRefresh={() => {
-              setHasNew(false);
-              void feed.refetch();
-            }}
-            tintColor={colors.accent}
-          />
-        }
-        onEndReached={() => {
-          if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage();
-        }}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          feed.isPending ? (
-            <View className="gap-4" accessible accessibilityLabel={strings.ui.loading}>
-              <View className="flex-row items-center gap-3">
-                <Skeleton height={32} width={32} radius={16} />
-                <Skeleton height={18} width="50%" />
+      {tab === 'explore' ? (
+        <ExploreList header={header} />
+      ) : (
+        <FlashList
+          ref={listRef}
+          data={items}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <FeedCard
+              item={item}
+              photoUri={photoUrls.data?.[item.photos[0]?.id ?? '']?.['md.jpg']}
+              onToggleLike={onToggleLike}
+              onComments={setCommentsFor}
+              onToggleBookmark={onToggleBookmark}
+              onMore={item.author.id === myId ? undefined : setMoreFor}
+            />
+          )}
+          contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 40 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={feed.isRefetching && !feed.isFetchingNextPage}
+              onRefresh={() => {
+                setHasNew(false);
+                void feed.refetch();
+              }}
+              tintColor={colors.accent}
+            />
+          }
+          onEndReached={() => {
+            if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage();
+          }}
+          ListHeaderComponent={header}
+          ListEmptyComponent={
+            feed.isPending ? (
+              <View className="gap-4" accessible accessibilityLabel={strings.ui.loading}>
+                <View className="flex-row items-center gap-3">
+                  <Skeleton height={32} width={32} radius={16} />
+                  <Skeleton height={18} width="50%" />
+                </View>
+                <Skeleton height={280} radius={24} />
+                <Skeleton height={22} width="70%" />
               </View>
-              <Skeleton height={280} radius={24} />
-              <Skeleton height={22} width="70%" />
-            </View>
-          ) : feed.isError ? (
-            <EmptyState
-              icon="cloud-offline-outline"
-              title={f.loadError}
-              actionLabel={f.retry}
-              onAction={() => void feed.refetch()}
-            />
-          ) : scope === 'saved' ? (
-            <EmptyState
-              icon="bookmark-outline"
-              title={f.savedEmptyTitle}
-              message={f.savedEmptyBody}
-            />
-          ) : (
-            <EmptyState
-              icon="newspaper-outline"
-              title={f.emptyTitle}
-              message={f.emptyBody}
-              actionLabel={myId ? f.findPeople : undefined}
-              onAction={() =>
-                router.push({
-                  pathname: '/connections/[userId]',
-                  params: { userId: myId!, tab: 'following' },
-                })
-              }
-            />
-          )
-        }
-        ListFooterComponent={
-          feed.isFetchingNextPage ? <ActivityIndicator color={colors.accent} /> : null
-        }
-      />
+            ) : feed.isError ? (
+              <EmptyState
+                icon="cloud-offline-outline"
+                title={f.loadError}
+                actionLabel={f.retry}
+                onAction={() => void feed.refetch()}
+              />
+            ) : scope === 'saved' ? (
+              <EmptyState
+                icon="bookmark-outline"
+                title={f.savedEmptyTitle}
+                message={f.savedEmptyBody}
+              />
+            ) : (
+              <EmptyState
+                icon="newspaper-outline"
+                title={f.emptyTitle}
+                message={f.emptyBody}
+                actionLabel={myId ? f.findPeople : undefined}
+                onAction={() =>
+                  router.push({
+                    pathname: '/connections/[userId]',
+                    params: { userId: myId!, tab: 'following' },
+                  })
+                }
+              />
+            )
+          }
+          ListFooterComponent={
+            feed.isFetchingNextPage ? <ActivityIndicator color={colors.accent} /> : null
+          }
+        />
+      )}
 
       {hasNew ? (
         <Animated.View
