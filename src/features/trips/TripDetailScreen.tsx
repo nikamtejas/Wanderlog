@@ -216,6 +216,17 @@ function TripHeader({
             }
           />
         ) : null}
+        {!access.outsider && trip.stepCount > 0 ? (
+          <Button
+            label={strings.book.open}
+            icon="book-outline"
+            variant="secondary"
+            accessibilityHint={strings.book.openHint}
+            onPress={() =>
+              router.push({ pathname: '/trips/[tripId]/book', params: { tripId: trip.id } })
+            }
+          />
+        ) : null}
       </View>
       {isOwner ? <TrackingCard tripId={trip.id} steps={steps} /> : null}
       <View className="gap-3 pt-4">
