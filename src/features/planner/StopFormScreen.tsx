@@ -7,6 +7,7 @@ import { Button, Input, Skeleton, useToast } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
 import { useHomeCurrency } from '../expenses/api';
+import { NearbyButton } from '../nearby/components/NearbyButton';
 import { PlacePicker } from '../steps/components/PlacePicker';
 import type { Place } from '../steps/types';
 import { useTrip } from '../trips/api';
@@ -128,6 +129,7 @@ function StopForm({
         contentContainerClassName="gap-6 px-6 pb-10 pt-4"
       >
         <PlacePicker value={place} onChange={setPlace} error={errors.place} />
+        {place ? <NearbyButton place={place} /> : null}
         <Input
           label={s.stopTitle}
           placeholder={s.stopTitlePlaceholder}
