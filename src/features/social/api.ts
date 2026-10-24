@@ -1,8 +1,15 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { supabase } from '@/lib/supabase';
 
 import { useAuth } from '../auth/AuthProvider';
+import { feedKeys } from '../feed/keys';
 import { syncMediaBuckets } from '../media/sync';
 import { tripKeys } from '../trips/api';
 import { searchPattern, toPerson, type ProfileRow } from './people';
@@ -146,7 +153,7 @@ export function useFollow() {
       queryClient.setQueryData(socialKeys.followState(person.id), context?.previous ?? null),
     onSuccess: (status, person) =>
       queryClient.setQueryData(socialKeys.followState(person.id), status),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: socialKeys.all }),
+    onSettled: () => refreshFollows(queryClient),
   });
 }
 
@@ -172,7 +179,7 @@ export function useUnfollow() {
     },
     onError: (_error, userId, context) =>
       queryClient.setQueryData(socialKeys.followState(userId), context?.previous ?? null),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: socialKeys.all }),
+    onSettled: () => refreshFollows(queryClient),
   });
 }
 
@@ -263,7 +270,7 @@ export function useApproveRequest() {
         .eq('followee_id', myId!);
       if (error) throw error;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: socialKeys.all }),
+    onSettled: () => refreshFollows(queryClient),
   });
 }
 
@@ -280,7 +287,7 @@ export function useRemoveFollower() {
         .eq('followee_id', myId!);
       if (error) throw error;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: socialKeys.all }),
+    onSettled: () => refreshFollows(queryClient),
   });
 }
 
@@ -305,6 +312,17 @@ export function usePeopleSearch(query: string) {
       return data.map(toPerson);
     },
   });
+}
+
+/**
+ * After a follow changes, the lists and counts change, and so does Feed → Following (it shows
+ * the steps of the people and trips I follow).
+ */
+function refreshFollows(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: socialKeys.all }),
+    queryClient.invalidateQueries({ queryKey: feedKeys.lists() }),
+  ]);
 }
 
 // ── Following one trip ──────────────────────────────────────────────────
@@ -344,6 +362,7 @@ export function useFollowTrip() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: socialKeys.tripState(tripId) }),
         queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId) }),
+        queryClient.invalidateQueries({ queryKey: feedKeys.lists() }),
       ]),
   });
 }
@@ -362,7 +381,10 @@ export function useUnfollowTrip() {
     },
     onSuccess: (_data, tripId) => queryClient.setQueryData(socialKeys.tripState(tripId), null),
     onSettled: (_data, _error, tripId) =>
-      queryClient.invalidateQueries({ queryKey: socialKeys.tripState(tripId) }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: socialKeys.tripState(tripId) }),
+        queryClient.invalidateQueries({ queryKey: feedKeys.lists() }),
+      ]),
   });
 }
 
