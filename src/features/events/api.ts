@@ -5,7 +5,6 @@ import type { Database } from '@/types/database';
 
 import { useAuth } from '../auth/AuthProvider';
 import { toPerson, type ProfileRow } from '../social/people';
-import type { ReportReason } from '../feed/types';
 import { parseEwkbPoint, toEwkt } from '../steps/geo';
 import { filtersKey, normalizeBox } from './rules';
 import type {
@@ -358,26 +357,5 @@ export function useRsvp(eventId: string) {
       return data;
     },
     onSettled: () => invalidate(eventId),
-  });
-}
-
-export function useReportEvent() {
-  return useMutation({
-    mutationFn: async (report: {
-      eventId?: string;
-      userId?: string;
-      messageId?: string;
-      reason: ReportReason;
-      details?: string;
-    }) => {
-      const { error } = await supabase.from('event_reports').insert({
-        event_id: report.eventId ?? null,
-        reported_user_id: report.userId ?? null,
-        message_id: report.messageId ?? null,
-        reason: report.reason,
-        details: report.details?.trim() || null,
-      });
-      if (error) throw error;
-    },
   });
 }

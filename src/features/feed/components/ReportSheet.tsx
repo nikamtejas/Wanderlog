@@ -28,7 +28,7 @@ type ReportSheetProps = {
   onBlocked?: () => void;
 };
 
-/** "…" menu for someone else's step or comment: report it, or block the person. */
+/** "…" menu for someone else's step, comment or event: report it, or block the person. */
 export function ReportSheet({ target, name, onClose, onBlocked }: ReportSheetProps) {
   const [stage, setStage] = useState<Stage>('menu');
   const report = useReport();
@@ -71,7 +71,9 @@ export function ReportSheet({ target, name, onClose, onBlocked }: ReportSheetPro
       ? f.reportStep
       : target?.kind === 'comment'
         ? f.reportComment
-        : f.reportUser(name);
+        : target?.kind === 'event'
+          ? strings.events.report
+          : f.reportUser(name);
 
   return (
     <Sheet
