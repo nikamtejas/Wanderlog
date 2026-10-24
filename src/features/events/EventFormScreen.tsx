@@ -10,6 +10,7 @@ import {
   Input,
   Skeleton,
   Text,
+  TextArea,
   useTheme,
   useToast,
 } from '@/components/ui';
@@ -316,15 +317,12 @@ function EventForm({ event, tripId: initialTripId }: { event?: TravelEvent; trip
           />
         )}
 
-        <Input
+        <TextArea
           label={s.description}
           placeholder={s.descriptionPlaceholder}
           value={description}
           onChangeText={setDescription}
           maxLength={4000}
-          multiline
-          numberOfLines={5}
-          textAlignVertical="top"
         />
 
         <Input

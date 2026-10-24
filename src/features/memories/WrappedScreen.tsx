@@ -232,8 +232,8 @@ function Pages({ wrapped }: { wrapped: Wrapped }) {
           <View style={{ width }} className="flex-1 px-6 pb-6">
             <View className="flex-1 justify-center gap-2 rounded-3xl bg-surface px-6">
               {i === index ? (
-                <Animated.View entering={FadeInUp.duration(500)} className="gap-2">
-                  {item.body}
+                <Animated.View entering={FadeInUp.duration(500)}>
+                  <View className="gap-2">{item.body}</View>
                 </Animated.View>
               ) : (
                 <View className="gap-2">{item.body}</View>

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
-import { EmptyState, Icon, Skeleton, Text, useTheme } from '@/components/ui';
+import { EmptyState, Skeleton, Text } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
 import { SuggestButton } from '../../ai/components/SuggestButton';
@@ -26,7 +26,6 @@ type DayPageProps = {
 
 /** One diary page: date, weather, the day's places, photos and your text. */
 export function DayPage({ tripId, day, entries, width }: DayPageProps) {
-  const { colors } = useTheme();
   const steps = useDaySteps(tripId, day.date);
   const saveStory = useSaveStepStory();
   const firstStep = steps.data?.[0];
@@ -79,16 +78,6 @@ export function DayPage({ tripId, day, entries, width }: DayPageProps) {
         ) : (
           <Text tone="muted">{t.noSteps}</Text>
         )}
-      </View>
-
-      <View className="gap-3">
-        <Text variant="heading">{t.photosTitle}</Text>
-        <View className="h-28 flex-row items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-surface-muted px-6">
-          <Icon name="images-outline" size={22} color={colors.inkMuted} />
-          <Text variant="caption" tone="muted" className="flex-1">
-            {t.photosSoon}
-          </Text>
-        </View>
       </View>
 
       <DayVlogs tripId={tripId} date={day.date} />

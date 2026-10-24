@@ -154,7 +154,14 @@ describe('r2 function rules', () => {
       stepId: null,
       kind: 'photo',
       contentType: 'image/jpeg',
+      keepPrivate: false,
     });
+    expect(
+      parseUploadRequest({ tripId, kind: 'photo', contentType: 'image/jpeg', keepPrivate: true }),
+    ).toEqual(expect.objectContaining({ keepPrivate: true }));
+    expect(
+      parseUploadRequest({ tripId, kind: 'photo', contentType: 'image/jpeg', keepPrivate: 'yes' }),
+    ).toEqual(expect.any(String));
     expect(parseUploadRequest({ tripId, kind: 'photo', contentType: 'image/png' })).toEqual(
       expect.any(String),
     );

@@ -3,7 +3,16 @@ import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Chip, EmptyState, Input, Skeleton, Text, useToast } from '@/components/ui';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  Input,
+  Skeleton,
+  Text,
+  TextArea,
+  useToast,
+} from '@/components/ui';
 import { strings } from '@/lib/strings';
 
 import { AddMedia } from '../media/components/AddMedia';
@@ -251,15 +260,14 @@ function StepForm({ trip, step, prefill, tripChoices, onChooseTrip }: StepFormPr
             />
           </View>
         </View>
-        <Input
+        <TextArea
           label={s.story}
           placeholder={s.storyPlaceholder}
           value={story}
           onChangeText={setStory}
           error={errors.story}
-          multiline
-          numberOfLines={5}
-          textAlignVertical="top"
+          minHeight={200}
+          serif
         />
         <VisibilityPicker
           label={s.visibility}

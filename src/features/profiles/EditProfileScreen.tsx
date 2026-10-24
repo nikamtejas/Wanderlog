@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Avatar, Button, EmptyState, Input, Skeleton, Text, useToast } from '@/components/ui';
+import { Avatar, Button, EmptyState, Input, Skeleton, TextArea, useToast } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
 import { useAuth } from '../auth/AuthProvider';
@@ -165,20 +165,15 @@ function ProfileForm({ profile }: { profile: Profile }) {
           autoComplete="username"
           returnKeyType="next"
         />
-        <View className="gap-1">
-          <Input
-            label={e.bio}
-            placeholder={e.bioPlaceholder}
-            value={bio}
-            onChangeText={setBio}
-            error={errors.bio}
-            multiline
-            maxLength={BIO_MAX}
-          />
-          <Text variant="caption" tone="muted" className="self-end">
-            {e.bioCount(bio.length, BIO_MAX)}
-          </Text>
-        </View>
+        <TextArea
+          label={e.bio}
+          placeholder={e.bioPlaceholder}
+          value={bio}
+          onChangeText={setBio}
+          error={errors.bio}
+          maxLength={BIO_MAX}
+          minHeight={160}
+        />
 
         <Button
           label={update.isPending ? e.saving : e.save}

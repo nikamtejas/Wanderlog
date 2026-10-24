@@ -1,4 +1,5 @@
 import type { DiaryEntries } from '../diary/api';
+import { diaryText } from '../diary/blocks';
 import type { Expense } from '../expenses/types';
 import { summarize } from '../expenses/totals';
 import type { MediaItem } from '../media/types';
@@ -66,7 +67,7 @@ export function buildBook(input: BookInput, options: BookOptions): Book {
 
   const diary = options.includeDiary ? (input.diary ?? {}) : {};
   const dates = new Set<string>([...stepDates.values(), ...photosByDate.keys()]);
-  for (const [date, entry] of Object.entries(diary)) if (entry.body.trim()) dates.add(date);
+  for (const [date, entry] of Object.entries(diary)) if (diaryText(entry.body)) dates.add(date);
 
   let number = 0;
   let photoBudget = MAX_BOOK_PHOTOS;
@@ -90,7 +91,7 @@ export function buildBook(input: BookInput, options: BookOptions): Book {
       date,
       dayNumber: dayNumber(trip.start_date, date),
       steps: daySteps,
-      diary: diary[date]?.body.trim() || null,
+      diary: diaryText(diary[date]?.body ?? '') || null,
       photos: picked.map(toPhoto),
     };
   });
