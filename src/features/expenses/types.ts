@@ -17,6 +17,8 @@ export type Expense = {
   fxRate: number | null;
   note: string | null;
   spentAt: string; // ISO timestamp
+  /** Server version, for offline conflict checks; missing on rows not yet synced. */
+  updatedAt?: string;
 };
 
 export type ExpenseInput = {

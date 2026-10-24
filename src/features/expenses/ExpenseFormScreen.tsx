@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { onlineManager, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
@@ -20,22 +20,24 @@ import {
 import { strings } from '@/lib/strings';
 
 import { useDaySteps } from '../diary/api';
+import { newId, nowISO } from '../offline/sync';
 import { SUPPORTED_CURRENCIES } from '../onboarding/countries';
 import { ConfirmSheet } from '../trips/components/ConfirmSheet';
 import { DateField } from '../trips/components/DateField';
 import { ScreenHeader } from '../trips/components/ScreenHeader';
 import { useTrip, useTrips } from '../trips/api';
 import { parseISODate, toISODate, withDate, withTime } from '../trips/dates';
-import { dbErrorMessage } from '../trips/errors';
 import type { Trip } from '../trips/types';
 import {
+  useCreateExpense,
   useDeleteExpense,
   useExpense,
   useHomeCurrency,
-  useSaveExpense,
   useTripExpenses,
+  useUpdateExpense,
 } from './api';
 import { categories } from './categories';
+import { storeExpenseInput } from './queued';
 import { PlaceSheetContent } from './components/PlaceSheet';
 import { getRate } from './fx';
 import { convert, formatMoney, parseAmount } from './money';
@@ -43,10 +45,6 @@ import type { Expense, ExpenseCategory } from './types';
 import { hasErrors, validateExpense, type ExpenseErrors } from './validation';
 
 const t = strings.expenses;
-
-/** The trips mapping of check errors talks about trip dates; expenses get a neutral message. */
-const errorMessage = (error: Error & { code?: string }) =>
-  error.code === '23514' ? strings.common.somethingWentWrong : dbErrorMessage(error);
 
 type ExpenseFormScreenProps = { tripId?: string; expenseId?: string; stepId?: string };
 
@@ -128,7 +126,8 @@ function ExpenseForm({ trip, expense, initialStepId, openListAfterSave }: Expens
   const toast = useToast();
   const homeCurrency = useHomeCurrency();
   const recent = useTripExpenses(trip.id);
-  const save = useSaveExpense();
+  const create = useCreateExpense();
+  const update = useUpdateExpense();
   const remove = useDeleteExpense();
 
   const [amountText, setAmountText] = useState(expense ? String(expense.amount) : '');
@@ -170,40 +169,49 @@ function ExpenseForm({ trip, expense, initialStepId, openListAfterSave }: Expens
     setSpentAt(next);
   };
 
-  const submit = async () => {
+  const submit = () => {
     const nextErrors = validateExpense({ amount, note, spentAt }, trip);
     setErrors(nextErrors);
     if (hasErrors(nextErrors) || amount === null) return;
-    try {
-      const { converted } = await save.mutateAsync({
-        id: expense?.id,
-        input: { tripId: trip.id, stepId, category, amount, currency, note, spentAt },
+    const input = storeExpenseInput({
+      tripId: trip.id,
+      stepId,
+      category,
+      amount,
+      currency,
+      note,
+      spentAt,
+    });
+    // Saved on the phone right away; the request runs now or once the connection is
+    // back, and the rate is looked up then. Failures show a toast from OfflineStatus.
+    if (expense) {
+      update.mutate({
+        id: expense.id,
+        input,
+        editedAt: nowISO(),
+        baseUpdatedAt: expense.updatedAt ?? null,
       });
-      toast.show(
-        converted
-          ? { message: t.saved, type: 'success' }
-          : { message: t.savedOffline, duration: 5000 },
-      );
-      if (openListAfterSave) {
-        router.replace({ pathname: '/trips/[tripId]/expenses', params: { tripId: trip.id } });
-      } else {
-        router.back();
-      }
-    } catch (error) {
-      toast.show({ message: errorMessage(error as Error), type: 'error' });
+    } else {
+      create.mutate({ id: newId(), input, editedAt: nowISO() });
+    }
+    toast.show(
+      onlineManager.isOnline()
+        ? { message: t.saved, type: 'success' }
+        : { message: t.savedOnPhone, duration: 5000 },
+    );
+    if (openListAfterSave) {
+      router.replace({ pathname: '/trips/[tripId]/expenses', params: { tripId: trip.id } });
+    } else {
+      router.back();
     }
   };
 
-  const confirmDelete = async () => {
+  const confirmDelete = () => {
     if (!expense) return;
-    try {
-      await remove.mutateAsync({ id: expense.id, tripId: trip.id });
-      setSheet(null);
-      toast.show({ message: t.deleted });
-      router.back();
-    } catch (error) {
-      toast.show({ message: errorMessage(error as Error), type: 'error' });
-    }
+    remove.mutate({ id: expense.id, tripId: trip.id });
+    setSheet(null);
+    toast.show({ message: t.deleted });
+    router.back();
   };
 
   return (
@@ -316,13 +324,7 @@ function ExpenseForm({ trip, expense, initialStepId, openListAfterSave }: Expens
         />
 
         <View className="gap-2">
-          <Button
-            label={save.isPending ? t.saving : t.save}
-            size="lg"
-            fullWidth
-            loading={save.isPending}
-            onPress={submit}
-          />
+          <Button label={t.save} size="lg" fullWidth onPress={submit} />
           {expense ? (
             <Button
               label={t.delete}
@@ -371,7 +373,6 @@ function ExpenseForm({ trip, expense, initialStepId, openListAfterSave }: Expens
         body={t.deleteBody}
         confirmLabel={t.deleteConfirm}
         cancelLabel={t.cancel}
-        loading={remove.isPending}
         onConfirm={confirmDelete}
         onClose={() => setSheet(null)}
       />

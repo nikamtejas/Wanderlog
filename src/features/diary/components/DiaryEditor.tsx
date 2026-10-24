@@ -6,7 +6,9 @@ import { strings } from '@/lib/strings';
 
 import { SuggestButton } from '../../ai/components/SuggestButton';
 
-import { useSaveDiaryEntry } from '../api';
+import { useIsUnsynced } from '../../offline/useUnsynced';
+import { nowISO } from '../../offline/sync';
+import { diaryEntryId, useSaveDiaryEntry } from '../api';
 import { useAutosave, type AutosaveStatus } from '../useAutosave';
 
 const t = strings.diary;
@@ -23,16 +25,31 @@ type DiaryEditorProps = {
   date: string;
   dayNumber: number;
   initialText: string;
+  /** Server version of the entry when the page opened, for offline conflict checks. */
+  baseUpdatedAt: string | null;
 };
 
 /** Free-text diary for one day; saves itself while you write. */
-export function DiaryEditor({ tripId, date, dayNumber, initialText }: DiaryEditorProps) {
+export function DiaryEditor({
+  tripId,
+  date,
+  dayNumber,
+  initialText,
+  baseUpdatedAt,
+}: DiaryEditorProps) {
   const { colors } = useTheme();
   const [text, setText] = useState(initialText);
-  const { mutateAsync } = useSaveDiaryEntry(tripId);
-  const save = useCallback((body: string) => mutateAsync({ date, body }), [mutateAsync, date]);
+  const { mutate } = useSaveDiaryEntry();
+  const id = diaryEntryId(tripId, date);
+  // Queue the write and return: it is saved on the phone now and reaches the server
+  // when online. Waiting here would stall autosave for as long as the phone is offline.
+  const save = useCallback(
+    async (body: string) => mutate({ id, tripId, date, body, editedAt: nowISO(), baseUpdatedAt }),
+    [mutate, id, tripId, date, baseUpdatedAt],
+  );
   const { status } = useAutosave(text, save);
-  const message = statusText[status];
+  const unsynced = useIsUnsynced(id);
+  const message = status === 'saved' && unsynced ? t.savedOnPhone : statusText[status];
 
   return (
     <View className="gap-2">
