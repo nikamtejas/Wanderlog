@@ -8,6 +8,7 @@ import { SuggestButton } from '../../ai/components/SuggestButton';
 import { useSaveStepStory } from '../../ai/api';
 import { StepRow } from '../../steps/components/StepRow';
 import { formatDay } from '../../trips/dates';
+import { DayVlogs } from '../../vlogs/components/DayVlogs';
 import { useDaySteps, type DiaryEntries } from '../api';
 import type { DiaryDay } from '../days';
 import { DiaryEditor } from './DiaryEditor';
@@ -89,6 +90,8 @@ export function DayPage({ tripId, day, entries, width }: DayPageProps) {
           </Text>
         </View>
       </View>
+
+      <DayVlogs tripId={tripId} date={day.date} />
 
       {entries ? (
         <DiaryEditor
