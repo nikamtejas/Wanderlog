@@ -10,6 +10,8 @@ import { fontAssets, ThemeProvider, ToastProvider } from '@/components/ui';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { OnboardingProvider } from '@/features/onboarding/OnboardingProvider';
 import { RootNavigator } from '@/features/shell/RootNavigator';
+// Defines the background location task; the OS may start the app just to run it.
+import '@/features/tracking/tracking';
 import { queryClient } from '@/lib/queryClient';
 
 export default function RootLayout() {
