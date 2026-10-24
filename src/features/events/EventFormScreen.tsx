@@ -12,7 +12,6 @@ import {
   Text,
   useTheme,
   useToast,
-  type IconName,
 } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
@@ -26,19 +25,13 @@ import { ScreenHeader } from '../trips/components/ScreenHeader';
 import { withDate, withTime } from '../trips/dates';
 import { hasErrors } from '../trips/validation';
 import { useCancelEvent, useCreateEvent, useDeleteEvent, useEvent, useUpdateEvent } from './api';
+import { EVENT_KINDS as KINDS, kindIcons } from './kinds';
 import { DEFAULT_DURATION_MS, eventErrorReason } from './rules';
 import type { EventDraft, EventKind, EventVisibility, TravelEvent } from './types';
 import { parseCapacity, validateEvent, type EventErrors } from './validation';
 
 const s = strings.events;
 
-export const kindIcons: Record<EventKind, IconName> = {
-  meetup: 'people-outline',
-  hike: 'trail-sign-outline',
-  festival: 'musical-notes-outline',
-  tour: 'map-outline',
-};
-const KINDS = Object.keys(kindIcons) as EventKind[];
 const VISIBILITIES: EventVisibility[] = ['public', 'followers'];
 
 type EventFormScreenProps = {
