@@ -18,6 +18,7 @@ import { strings } from '@/lib/strings';
 
 import { useAuth } from '../auth/AuthProvider';
 import { useMyMembership } from '../groups/api';
+import { TripGroupButton } from '../groups/components/TripGroupButton';
 import { canContribute, canManage } from '../groups/roles';
 import { AddMedia } from '../media/components/AddMedia';
 import { ShareTripButton } from '../share/components/ShareTripButton';
@@ -191,6 +192,7 @@ function TripHeader({
       {trip.description ? <Text>{trip.description}</Text> : null}
       <View className="flex-row flex-wrap gap-2 pt-2">
         {access.contribute ? <Button label={t.addStep} icon="add" onPress={onAddStep} /> : null}
+        <TripGroupButton trip={trip} isOnTrip={!access.outsider} />
         {access.outsider && (trip.visibility === 'public' || trip.visibility === 'followers') ? (
           <FollowTripButton tripId={trip.id} />
         ) : null}

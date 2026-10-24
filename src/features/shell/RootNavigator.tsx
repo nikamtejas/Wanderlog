@@ -40,6 +40,7 @@ export function RootNavigator() {
         <Stack.Screen name="trips/[tripId]/index" />
         <Stack.Screen name="trips/[tripId]/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="trips/[tripId]/map" />
+        <Stack.Screen name="trips/[tripId]/members" />
         <Stack.Screen name="trips/[tripId]/diary" />
         <Stack.Screen name="trips/[tripId]/timeline" />
         <Stack.Screen name="trips/[tripId]/story" />
@@ -65,6 +66,8 @@ export function RootNavigator() {
       </Stack.Protected>
       {/* Share links open for everyone, signed in or not. */}
       <Stack.Screen name="share/[token]" />
+      {/* Invite links and QR codes: signed-out people see "Sign in to join". */}
+      <Stack.Screen name="join/[token]" options={{ presentation: 'modal' }} />
       <Stack.Screen name="dev/ui" />
     </Stack>
   );
