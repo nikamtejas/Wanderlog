@@ -262,8 +262,10 @@ values ('f1000000-0000-4000-8000-000000000006', 'f0000000-0000-4000-8000-0000000
         'aaaaaaaa-1111-4111-8111-111111111111', 'Hush', 'SRID=4326;POINT(7.26 43.70)', '2026-05-05 11:00+00');
 
 select results_eq(
+  -- Only this test's steps, so other recent activity in the database doesn't count.
   $$ select topic, payload->>'step_id' from realtime.messages
-     where topic like 'feed:%' and inserted_at > now() - interval '1 minute' $$,
+     where topic like 'feed:%' and inserted_at > now() - interval '1 minute'
+       and payload->>'step_id' like 'f1000000-%' $$,
   $$ values ('feed:bbbbbbbb-2222-4222-8222-222222222222', 'f1000000-0000-4000-8000-000000000006') $$,
   'a new step pings only its followers, and private steps ping nobody'
 );
