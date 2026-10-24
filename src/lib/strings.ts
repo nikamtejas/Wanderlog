@@ -102,6 +102,7 @@ export const strings = {
     openTrip: 'Open trip',
     closePreview: 'Close preview',
     stepPreview: (day: number, number: number) => `Day ${day} · Step ${number}`,
+    pinLabel: (number: number, day: number, name: string) => `Step ${number}, day ${day}: ${name}`,
   },
   trips: {
     emptyTitle: 'No trips yet',
