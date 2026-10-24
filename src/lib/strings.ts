@@ -931,6 +931,60 @@ export const strings = {
     eventBody: 'A meetup, hike, festival or tour',
     close: 'Close',
   },
+  book: {
+    title: 'Travel book',
+    open: 'Travel book',
+    openHint: 'Make a printable PDF of this trip',
+    back: 'Back',
+    intro: 'A printable book of your trip: a cover, your route, and a page for every day.',
+    photosPerDay: 'Photos per day',
+    noPhotos: 'None',
+    includeDiary: 'Diary entries',
+    includeDiaryHint: 'Your own diary for each day. Only you can see it unless you shared it.',
+    includeExpenses: 'Expense summary',
+    includeExpensesHint: 'Totals per category and country, in your home currency.',
+    summary: (days: number, photos: number) =>
+      `${days === 1 ? '1 day' : `${days} days`} · ${photos === 1 ? '1 photo' : `${photos} photos`}`,
+    create: 'Create PDF',
+    loadingPhotos: (done: number, total: number) => `Getting photos ${done} of ${total}…`,
+    rendering: 'Laying out the pages…',
+    done: 'Your travel book is ready.',
+    failed: 'We couldn’t create the book. Please try again.',
+    shareUnavailable: 'Sharing isn’t available on this device.',
+    photosSkipped: (n: number) =>
+      n === 1
+        ? '1 photo couldn’t be loaded and was left out.'
+        : `${n} photos couldn’t be loaded and were left out.`,
+    loadError: 'We couldn’t load this trip.',
+    retry: 'Try again',
+    emptyTitle: 'Nothing to put in a book yet',
+    emptyBody: 'Add a step or a photo and your book will fill up.',
+    privacyNote: 'Other travellers’ places and photos appear only as they share them with you.',
+    // In the book itself
+    pages: {
+      theRoute: 'The route',
+      day: (n: number) => `Day ${n}`,
+      diary: 'Diary',
+      expenses: 'What it cost',
+      total: 'Total',
+      perDay: 'Per day',
+      byCategory: 'By category',
+      byCountry: 'By country',
+      unknownCountry: 'Somewhere',
+      unconverted: (n: number) =>
+        n === 1
+          ? '1 expense isn’t converted yet and isn’t counted.'
+          : `${n} expenses aren’t converted yet and aren’t counted.`,
+      ongoing: 'ongoing',
+      madeWith: 'Made with Wanderlog',
+      stats: {
+        days: (n: number) => (n === 1 ? '1 day' : `${n} days`),
+        countries: (n: number) => (n === 1 ? '1 country' : `${n} countries`),
+        km: (km: string) => `${km} km`,
+        places: (n: number) => (n === 1 ? '1 place' : `${n} places`),
+      },
+    },
+  },
   story: {
     title: 'Story',
     openStory: 'Open trip story',
