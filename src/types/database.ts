@@ -101,6 +101,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bucket_list_items": {
+                  Row: {
+                    "country_code": string | null,"created_at": string,"done_at": string | null,"done_trip_id": string | null,"id": string,"location": unknown,"note": string | null,"owner_id": string,"place_name": string | null,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "country_code"?: string | null,"created_at"?: string,"done_at"?: string | null,"done_trip_id"?: string | null,"id"?: string,"location"?: unknown,"note"?: string | null,"owner_id"?: string,"place_name"?: string | null,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                  }
+                  Update: {
+                    "country_code"?: string | null,"created_at"?: string,"done_at"?: string | null,"done_trip_id"?: string | null,"id"?: string,"location"?: unknown,"note"?: string | null,"owner_id"?: string,"place_name"?: string | null,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bucket_list_items_done_trip_id_fkey"
+      columns: ["done_trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bucket_list_items_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"comments": {
                   Row: {
                     "author_id": string,"body": string,"created_at": string,"edited_at": string | null,"id": string,"parent_id": string | null,"step_id": string
@@ -605,6 +631,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"planned_stops": {
+                  Row: {
+                    "country_code": string | null,"created_at": string,"created_by": string,"estimated_cost": number | null,"estimated_currency": string | null,"id": string,"location": unknown,"nights": number | null,"note": string | null,"place_name": string | null,"planned_date": string | null,"position": number,"step_id": string | null,"title": string | null,"trip_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "country_code"?: string | null,"created_at"?: string,"created_by"?: string,"estimated_cost"?: number | null,"estimated_currency"?: string | null,"id"?: string,"location"?: unknown,"nights"?: number | null,"note"?: string | null,"place_name"?: string | null,"planned_date"?: string | null,"position"?: number,"step_id"?: string | null,"title"?: string | null,"trip_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "country_code"?: string | null,"created_at"?: string,"created_by"?: string,"estimated_cost"?: number | null,"estimated_currency"?: string | null,"id"?: string,"location"?: unknown,"nights"?: number | null,"note"?: string | null,"place_name"?: string | null,"planned_date"?: string | null,"position"?: number,"step_id"?: string | null,"title"?: string | null,"trip_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "planned_stops_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "planned_stops_step_id_fkey"
+      columns: ["step_id"]
+isOneToOne: false
+      referencedRelation: "shared_steps"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "planned_stops_step_id_fkey"
+      columns: ["step_id"]
+isOneToOne: false
+      referencedRelation: "steps"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "planned_stops_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"poll_options": {
                   Row: {
                     "id": string,"label": string,"poll_id": string,"position": number
@@ -839,6 +903,26 @@ isOneToOne: false
       referencedColumns: ["trip_id","id"]
     }
                   ]
+                },"trip_budgets": {
+                  Row: {
+                    "amount": number,"currency": string,"trip_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"currency": string,"trip_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"currency"?: string,"trip_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_budgets_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: true
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trip_days": {
                   Row: {
                     "created_at": string,"date": string,"day_number": number,"id": string,"title": string | null,"trip_id": string,"updated_at": string
@@ -945,14 +1029,14 @@ isOneToOne: false
                   ]
                 },"trips": {
                   Row: {
-                    "allow_join_requests": boolean,"created_at": string,"description": string | null,"end_date": string | null,"id": string,"owner_id": string,"start_date": string,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
+                    "allow_join_requests": boolean,"created_at": string,"description": string | null,"end_date": string | null,"id": string,"owner_id": string,"start_date": string,"template_of": string | null,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "allow_join_requests"?: boolean,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"owner_id"?: string,"start_date": string,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "allow_join_requests"?: boolean,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"owner_id"?: string,"start_date": string,"template_of"?: string | null,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Update: {
-                    "allow_join_requests"?: boolean,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"owner_id"?: string,"start_date"?: string,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "allow_join_requests"?: boolean,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"owner_id"?: string,"start_date"?: string,"template_of"?: string | null,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Relationships: [
                     {
@@ -960,6 +1044,12 @@ isOneToOne: false
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trips_template_of_fkey"
+      columns: ["template_of"]
+isOneToOne: false
+      referencedRelation: "trips"
       referencedColumns: ["id"]
     }
                   ]
@@ -1069,6 +1159,9 @@ isOneToOne: false
           Functions: {
             "claim_ai_credit":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"copy_trip_as_template":
+{ Args: { "p_start_date": string,"p_title"?: string,"p_trip_id": string }; Returns: string
                            },
 "create_poll":
 { Args: { "p_allows_multiple"?: boolean,"p_closes_at"?: string,"p_options": (string)[],"p_question": string,"p_trip_id": string }; Returns: string
