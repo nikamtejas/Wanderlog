@@ -16,7 +16,7 @@ import { ScreenHeader } from '../trips/components/ScreenHeader';
 import { useTrip } from '../trips/api';
 import { formatDay, formatTime, toISODate } from '../trips/dates';
 import type { Trip } from '../trips/types';
-import { useDiaryEntries } from './api';
+import { diaryBodies, useDiaryEntries } from './api';
 import { buildDiaryDays, buildTimeline, type TimelineItem } from './days';
 
 const t = strings.diary;
@@ -57,7 +57,7 @@ function Timeline({ trip }: { trip: Trip }) {
     const days = buildDiaryDays(trip.start_date, trip.end_date, today);
     const groups = groupStepsByDay(stepsQuery.data?.pages.flat() ?? [], trip.start_date);
     const complete = stepsQuery.isSuccess && !stepsQuery.hasNextPage;
-    return buildTimeline(days, groups, entries.data ?? new Map(), complete);
+    return buildTimeline(days, groups, diaryBodies(entries.data), complete);
   }, [trip, today, stepsQuery.data, stepsQuery.isSuccess, stepsQuery.hasNextPage, entries.data]);
 
   if (stepsQuery.isError) {

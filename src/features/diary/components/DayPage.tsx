@@ -95,7 +95,8 @@ export function DayPage({ tripId, day, entries, width }: DayPageProps) {
           tripId={tripId}
           date={day.date}
           dayNumber={day.dayNumber}
-          initialText={entries.get(day.date) ?? ''}
+          initialText={entries[day.date]?.body ?? ''}
+          baseUpdatedAt={entries[day.date]?.updatedAt ?? null}
         />
       ) : (
         <Skeleton height={200} radius={16} />

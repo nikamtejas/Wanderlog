@@ -261,6 +261,7 @@ export const strings = {
     saving: 'Saving…',
     saved: 'Saved',
     saveFailed: 'Not saved. We will retry when you keep writing.',
+    savedOnPhone: 'Saved on this phone',
     privateNote: 'Only you can see your diary.',
     loadError: 'Could not load this diary. Pull to try again.',
     retry: 'Try again',
@@ -316,6 +317,7 @@ export const strings = {
     cancel: 'Cancel',
     deleted: 'Expense deleted.',
     saved: 'Expense saved.',
+    savedOnPhone: 'Saved on this phone. It syncs and converts when you’re back online.',
     savedOffline:
       'Saved without conversion: no exchange rate right now. Convert it later from the summary.',
     inHome: (amount: string) => `≈ ${amount}`,

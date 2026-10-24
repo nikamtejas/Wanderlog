@@ -1,11 +1,28 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
+import { prependToPages, removeFromPages, updateInPages, type Pages } from '@/lib/infinitePages';
 import { supabase } from '@/lib/supabase';
+
+import {
+  assertEditWins,
+  isAlreadyInserted,
+  offlineMutation,
+  rememberOwnWrite,
+  reportSyncIssue,
+  type EditStamp,
+} from '../offline/sync';
 
 import { toISODate } from '../trips/dates';
 import { getRate } from './fx';
 import { convert } from './money';
 import type { StepPlace } from './totals';
+import { reviveExpenseInput, toOptimisticExpense, type StoredExpenseInput } from './queued';
 import type { Expense, ExpenseInput, ExpenseRow } from './types';
 
 const PAGE_SIZE = 50;
@@ -22,6 +39,12 @@ export const expenseKeys = {
   homeCurrency: ['profile', 'me', 'home-currency'] as const,
 };
 
+export const expenseMutationKeys = {
+  create: [...expenseKeys.all, 'create'] as const,
+  update: [...expenseKeys.all, 'update'] as const,
+  delete: [...expenseKeys.all, 'delete'] as const,
+};
+
 export function toExpense(row: ExpenseRow): Expense {
   return {
     id: row.id,
@@ -35,6 +58,7 @@ export function toExpense(row: ExpenseRow): Expense {
     fxRate: row.fx_rate === null ? null : Number(row.fx_rate),
     note: row.note,
     spentAt: row.spent_at,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -172,46 +196,154 @@ async function toColumns(input: ExpenseInput, homeCurrency: string) {
   };
 }
 
+/**
+ * Saving and deleting are queued like other offline writes (see features/offline).
+ * Variables are saved as JSON, so the time travels as an ISO string. A rate is looked
+ * up when the write runs; if there is none yet, the expense stays "not converted".
+ */
+export type CreateExpenseVars = { id: string; input: StoredExpenseInput; editedAt: string };
+export type UpdateExpenseVars = { id: string; input: StoredExpenseInput } & EditStamp;
+export type DeleteExpenseVars = { id: string; tripId: string };
+
+type ListContext = { previous: Pages<Expense> | undefined };
+
+async function columnsFor(queryClient: QueryClient, input: StoredExpenseInput) {
+  const homeCurrency = await queryClient.fetchQuery({
+    queryKey: expenseKeys.homeCurrency,
+    queryFn: fetchHomeCurrency,
+  });
+  return (await toColumns(reviveExpenseInput(input), homeCurrency)).columns;
+}
+
+/** Called once at start-up, before the saved cache is restored (see setupOfflineMutations). */
+export function registerExpenseMutations(queryClient: QueryClient) {
+  const invalidateTrip = (tripId: string) =>
+    queryClient.invalidateQueries({ queryKey: expenseKeys.byTrip(tripId) });
+
+  /** Optimistic change to the trip's list and the expense's own page. */
+  const applyToCache = async (
+    tripId: string,
+    change: (data: Pages<Expense> | undefined) => Pages<Expense> | undefined,
+  ): Promise<ListContext> => {
+    const key = expenseKeys.list(tripId);
+    await queryClient.cancelQueries({ queryKey: key });
+    const previous = queryClient.getQueryData<Pages<Expense>>(key);
+    queryClient.setQueryData<Pages<Expense>>(key, change);
+    return { previous };
+  };
+  const rollback = (tripId: string, context: ListContext | undefined) =>
+    queryClient.setQueryData(expenseKeys.list(tripId), context?.previous);
+
+  queryClient.setMutationDefaults<void, Error, CreateExpenseVars, ListContext>(
+    expenseMutationKeys.create,
+    {
+      ...offlineMutation,
+      mutationFn: async ({ id, input }) => {
+        const columns = await columnsFor(queryClient, input);
+        const { data, error } = await supabase
+          .from('expenses')
+          .insert({ id, ...columns })
+          .select('updated_at')
+          .maybeSingle();
+        if (error && !isAlreadyInserted(error)) throw error;
+        await rememberOwnWrite(id, data?.updated_at);
+      },
+      onMutate: ({ id, input }) => {
+        const home = queryClient.getQueryData<string>(expenseKeys.homeCurrency);
+        const optimistic = toOptimisticExpense(id, input, home);
+        queryClient.setQueryData(expenseKeys.detail(id), optimistic);
+        // Newest first, so the top of the list is close enough until the refetch.
+        return applyToCache(input.tripId, (data) => prependToPages(data, optimistic));
+      },
+      onError: (error, { id, input }, context) => {
+        rollback(input.tripId, context);
+        queryClient.removeQueries({ queryKey: expenseKeys.detail(id) });
+        reportSyncIssue(error);
+      },
+      onSettled: (_data, _error, { input }) => invalidateTrip(input.tripId),
+    },
+  );
+
+  queryClient.setMutationDefaults<void, Error, UpdateExpenseVars, ListContext>(
+    expenseMutationKeys.update,
+    {
+      ...offlineMutation,
+      mutationFn: async ({ id, input, ...edit }) => {
+        const { data: current, error: readError } = await supabase
+          .from('expenses')
+          .select('updated_at')
+          .eq('id', id)
+          .maybeSingle();
+        if (readError) throw readError;
+        await assertEditWins(id, current, edit);
+        const columns = await columnsFor(queryClient, input);
+        const { data, error } = await supabase
+          .from('expenses')
+          .update(columns)
+          .eq('id', id)
+          .select('updated_at')
+          .maybeSingle();
+        if (error) throw error;
+        await rememberOwnWrite(id, data?.updated_at);
+      },
+      onMutate: ({ id, input }) => {
+        const home = queryClient.getQueryData<string>(expenseKeys.homeCurrency);
+        const optimistic = toOptimisticExpense(id, input, home);
+        queryClient.setQueryData(expenseKeys.detail(id), optimistic);
+        return applyToCache(input.tripId, (data) => updateInPages(data, id, optimistic));
+      },
+      onError: (error, { id, input }, context) => {
+        rollback(input.tripId, context);
+        void queryClient.invalidateQueries({ queryKey: expenseKeys.detail(id) });
+        reportSyncIssue(error);
+      },
+      onSettled: (_data, _error, { id, input }) =>
+        Promise.all([
+          invalidateTrip(input.tripId),
+          queryClient.invalidateQueries({ queryKey: expenseKeys.detail(id) }),
+        ]),
+    },
+  );
+
+  queryClient.setMutationDefaults<void, Error, DeleteExpenseVars, ListContext>(
+    expenseMutationKeys.delete,
+    {
+      ...offlineMutation,
+      mutationFn: async ({ id }) => {
+        const { error } = await supabase.from('expenses').delete().eq('id', id);
+        if (error) throw error;
+      },
+      onMutate: ({ id, tripId }) => {
+        queryClient.removeQueries({ queryKey: expenseKeys.detail(id) });
+        return applyToCache(tripId, (data) => removeFromPages(data, id));
+      },
+      onError: (error, { tripId }, context) => {
+        rollback(tripId, context);
+        reportSyncIssue(error);
+      },
+      onSettled: (_data, _error, { tripId }) => invalidateTrip(tripId),
+    },
+  );
+}
+
+// The code for these lives in registerExpenseMutations; the hooks only name the queue entry.
+export const useCreateExpense = () =>
+  useMutation<void, Error, CreateExpenseVars, ListContext>({
+    mutationKey: expenseMutationKeys.create,
+  });
+export const useUpdateExpense = () =>
+  useMutation<void, Error, UpdateExpenseVars, ListContext>({
+    mutationKey: expenseMutationKeys.update,
+  });
+export const useDeleteExpense = () =>
+  useMutation<void, Error, DeleteExpenseVars, ListContext>({
+    mutationKey: expenseMutationKeys.delete,
+  });
+
 function useInvalidateTrip() {
   const queryClient = useQueryClient();
   return (tripId: string) =>
     queryClient.invalidateQueries({ queryKey: expenseKeys.byTrip(tripId) });
-}
-
-/** Creates (no id) or updates an expense. Resolves to whether it could be converted. */
-export function useSaveExpense() {
-  const queryClient = useQueryClient();
-  const invalidateTrip = useInvalidateTrip();
-  return useMutation({
-    mutationFn: async ({ id, input }: { id?: string; input: ExpenseInput }) => {
-      const homeCurrency = await queryClient.fetchQuery({
-        queryKey: expenseKeys.homeCurrency,
-        queryFn: fetchHomeCurrency,
-      });
-      const { columns, converted } = await toColumns(input, homeCurrency);
-      const query = id
-        ? supabase.from('expenses').update(columns).eq('id', id)
-        : supabase.from('expenses').insert(columns);
-      const { error } = await query;
-      if (error) throw error;
-      return { converted };
-    },
-    onSuccess: (_result, { id, input }) => {
-      if (id) void queryClient.invalidateQueries({ queryKey: expenseKeys.detail(id) });
-      return invalidateTrip(input.tripId);
-    },
-  });
-}
-
-export function useDeleteExpense() {
-  const invalidateTrip = useInvalidateTrip();
-  return useMutation({
-    mutationFn: async ({ id }: { id: string; tripId: string }) => {
-      const { error } = await supabase.from('expenses').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: (_result, { tripId }) => invalidateTrip(tripId),
-  });
 }
 
 /** Retries conversion for expenses saved without a rate. Resolves to how many it fixed. */
