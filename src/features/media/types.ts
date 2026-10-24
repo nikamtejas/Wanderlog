@@ -10,6 +10,8 @@ export type MediaItem = {
   id: string;
   tripId: string;
   stepId: string | null;
+  /** Who uploaded it; only they can delete it. */
+  ownerId: string;
   kind: MediaKind;
   bucket: MediaBucket;
   /** Folder in R2; null for YouTube links. */

@@ -284,7 +284,8 @@ function OwnerLink({ ownerId }: { ownerId: string }) {
 function TimelineItem({ row, tripId }: { row: TimelineRow; tripId: string }) {
   if (row.type === 'day') {
     return (
-      <View className="flex-row items-baseline gap-2 pb-2 pt-5" accessibilityRole="header">
+      // The day title is the header already; a header around it nests <h1>s on the web.
+      <View className="flex-row items-baseline gap-2 pb-2 pt-5">
         <Text variant="heading">{t.dayLabel(row.dayNumber)}</Text>
         <Text variant="caption" tone="muted">
           {formatDay(row.date)}

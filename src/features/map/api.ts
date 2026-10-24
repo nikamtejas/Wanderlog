@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 
 import { mediaKeys } from '../media/api';
-import { stepKeys, toStep } from '../steps/api';
+import { stepKeys } from '../steps/api';
 import { parseEwkbPoint } from '../steps/geo';
+import { fromSharedStep } from '../steps/shared';
 import type { Step } from '../steps/types';
 import { firstPhotoByStep, MAX_PHOTO_PINS, type StepCover } from './pins';
 
@@ -18,19 +19,25 @@ const WORLD_MAP_LIMIT = 5000;
 /** Enough photo rows to find a first photo for every pinned step on a busy trip. */
 const COVER_ROW_LIMIT = MAX_PHOTO_PINS * 12;
 
-/** Every step of one trip, for the trip map. Shares the steps cache prefix so edits refresh it. */
+/**
+ * Every step of one trip I may see, for the trip map (shared_steps, so followers and group
+ * members get it too, with places blurred as shared). Shares the steps cache prefix so edits
+ * refresh it.
+ */
 export function useTripMapSteps(tripId: string) {
   return useQuery({
     queryKey: [...stepKeys.byTrip(tripId), 'map'],
     queryFn: async (): Promise<Step[]> => {
       const { data, error } = await supabase
-        .from('steps')
+        .from('shared_steps')
         .select('*')
         .eq('trip_id', tripId)
+        // A step shared with its place hidden can't be drawn.
+        .not('location', 'is', null)
         .order('arrived_at', { ascending: true })
         .limit(TRIP_MAP_LIMIT);
       if (error) throw error;
-      return data.map(toStep);
+      return data.flatMap((row) => fromSharedStep(row) ?? []);
     },
   });
 }

@@ -161,6 +161,16 @@ export const strings = {
     publicHint: 'Anyone with a Wanderlog account can see the trip. Steps stay private for now.',
   },
   steps: {
+    view: {
+      back: 'Back',
+      openTrip: 'Open trip',
+      onTrip: (trip: string) => `On ${trip}`,
+      comments: 'Comments',
+      commentsHint: 'Opens the comments',
+      noPhotos: 'No photos on this step.',
+      notFoundTitle: 'This step is not available',
+      notFoundBody: 'It may be private, not shared yet, or deleted.',
+    },
     newStep: 'Add a step',
     editStep: 'Edit step',
     chooseTrip: 'Trip',

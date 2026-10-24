@@ -17,6 +17,7 @@ import { strings } from '@/lib/strings';
 
 import { AddMedia } from '../media/components/AddMedia';
 import { NearbyButton } from '../nearby/components/NearbyButton';
+import { useAuth } from '../auth/AuthProvider';
 import { MediaStrip } from '../media/components/MediaStrip';
 import { useTrip, useTrips } from '../trips/api';
 import { ConfirmSheet } from '../trips/components/ConfirmSheet';
@@ -29,6 +30,8 @@ import { hasErrors } from '../trips/validation';
 import { newId, nowISO } from '../offline/sync';
 import { storeStepInput, useCreateStep, useDeleteStep, useStep, useUpdateStep } from './api';
 import { PlacePicker } from './components/PlacePicker';
+import { isMyStep } from './shared';
+import { StepView } from './StepView';
 import type { StepPrefill } from './prefill';
 import type { Place, Step } from './types';
 import { validateStep, type StepErrors } from './validation';
@@ -102,6 +105,7 @@ function NewStep({ tripId: initialTripId, prefill }: { tripId?: string; prefill?
 }
 
 function EditStep({ stepId, tripId }: { stepId: string; tripId?: string }) {
+  const myId = useAuth().session?.user.id;
   const step = useStep(stepId, tripId);
   const trip = useTrip(step.data?.tripId ?? tripId ?? '');
 
@@ -110,15 +114,26 @@ function EditStep({ stepId, tripId }: { stepId: string; tripId?: string }) {
     return (
       <>
         <ScreenHeader leading="close" leadingLabel={s.close} />
-        <EmptyState
-          icon="help-circle-outline"
-          title={strings.common.somethingWentWrong}
-          actionLabel={strings.trips.retry}
-          onAction={() => void step.refetch()}
-        />
+        {step.isError ? (
+          <EmptyState
+            icon="help-circle-outline"
+            title={strings.common.somethingWentWrong}
+            actionLabel={strings.trips.retry}
+            onAction={() => void step.refetch()}
+          />
+        ) : (
+          // Private, delayed, inside a hidden zone, or deleted: not shared with me.
+          <EmptyState
+            icon="lock-closed-outline"
+            title={s.view.notFoundTitle}
+            message={s.view.notFoundBody}
+          />
+        )}
       </>
     );
   }
+  // Someone else's step (a trip I follow, or another member's on a group trip) is read only.
+  if (!isMyStep(step.data, myId)) return <StepView step={step.data} trip={trip.data} />;
   return <StepForm key={step.data.id} trip={trip.data} step={step.data} />;
 }
 

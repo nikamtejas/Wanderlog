@@ -29,6 +29,7 @@ import { tripKeys } from '../trips/api';
 import { toISODate } from '../trips/dates';
 import type { TripVisibility } from '../trips/types';
 import { parseEwkbPoint, toEwkt } from './geo';
+import { fromSharedStep, withVersions } from './shared';
 import type { Step, StepInput } from './types';
 
 const PAGE_SIZE = 50;
@@ -55,6 +56,7 @@ export function toStep(row: StepRow): Step {
     id: row.id,
     tripId: row.trip_id,
     tripDayId: row.trip_day_id,
+    authorId: row.author_id,
     title: row.title,
     story: row.story,
     placeName: row.place_name,
@@ -104,23 +106,37 @@ async function toColumns(input: StepInput) {
   };
 }
 
+/**
+ * One page of a trip's steps as I may see them (shared_steps), so followers and group
+ * members see the trip too. My own steps also get their version from the steps table.
+ */
 async function fetchStepsPage(tripId: string, page: number): Promise<Step[]> {
   const from = page * PAGE_SIZE;
   const { data, error } = await supabase
-    .from('steps')
+    .from('shared_steps')
     .select('*')
     .eq('trip_id', tripId)
     .order('arrived_at', { ascending: true })
     .order('id', { ascending: true })
     .range(from, from + PAGE_SIZE - 1);
   if (error) throw error;
-  return data.map(toStep);
+  const steps = data.flatMap((row) => fromSharedStep(row) ?? []);
+  const ids = steps.map((step) => step.id);
+  if (ids.length === 0) return steps;
+  // RLS returns only my own rows here.
+  const versions = await supabase.from('steps').select('id, updated_at').in('id', ids);
+  if (versions.error) throw versions.error;
+  return withVersions(steps, versions.data);
 }
 
+/** My own step in full (for editing), else someone else's as shared with me. */
 async function fetchStep(id: string): Promise<Step | null> {
-  const { data, error } = await supabase.from('steps').select('*').eq('id', id).maybeSingle();
-  if (error) throw error;
-  return data ? toStep(data) : null;
+  const own = await supabase.from('steps').select('*').eq('id', id).maybeSingle();
+  if (own.error) throw own.error;
+  if (own.data) return toStep(own.data);
+  const shared = await supabase.from('shared_steps').select('*').eq('id', id).maybeSingle();
+  if (shared.error) throw shared.error;
+  return shared.data ? fromSharedStep(shared.data) : null;
 }
 
 export function useTripSteps(tripId: string) {

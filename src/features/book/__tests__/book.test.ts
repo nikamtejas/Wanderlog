@@ -27,6 +27,7 @@ const photo = (id: string, extra: Partial<MediaItem> = {}): MediaItem => ({
   id,
   tripId: 't',
   stepId: null,
+  ownerId: 'u',
   kind: 'photo',
   bucket: 'private',
   objectKey: `k/${id}`,
