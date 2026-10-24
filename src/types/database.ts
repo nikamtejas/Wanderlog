@@ -351,6 +351,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"live_locations": {
+                  Row: {
+                    "accuracy_m": number | null,"expires_at": string,"location": unknown,"recorded_at": string | null,"started_at": string,"trip_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"expires_at": string,"location"?: unknown,"recorded_at"?: string | null,"started_at"?: string,"trip_id": string,"user_id": string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"expires_at"?: string,"location"?: unknown,"recorded_at"?: string | null,"started_at"?: string,"trip_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "live_locations_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_locations_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"media": {
                   Row: {
                     "bucket": Database["public"]['Enums']["media_bucket"],"caption": string | null,"created_at": string,"duration_s": number | null,"external_url": string | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["media_kind"],"mime_type": string | null,"object_key": string | null,"owner_id": string,"step_id": string | null,"taken_at": string | null,"trip_id": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"] | null,"width": number | null
@@ -981,10 +1007,19 @@ isOneToOne: false
 "share_trip":
 { Args: { "p_token": string }; Returns: Json
                            },
+"start_live_location":
+{ Args: { "p_duration": string,"p_trip_id": string }; Returns: string
+                           },
+"stop_live_location":
+{ Args: { "p_trip_id": string }; Returns: undefined
+                           },
 "trip_balances":
 { Args: { "p_trip_id": string }; Returns: {
               "amount": number,"creditor_id": string,"currency": string,"debtor_id": string
             }[]
+                           },
+"update_live_location":
+{ Args: { "p_accuracy_m"?: number,"p_lat": number,"p_lng": number,"p_recorded_at"?: string,"p_trip_id": string }; Returns: boolean
                            },
 "vote_in_poll":
 { Args: { "p_option_ids": (string)[],"p_poll_id": string }; Returns: undefined

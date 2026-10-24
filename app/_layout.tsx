@@ -11,7 +11,8 @@ import { OfflineStatus } from '@/features/offline/components/OfflineStatus';
 import { OfflineQueryProvider, setupOfflineMutations } from '@/features/offline/OfflineProvider';
 import { OnboardingProvider } from '@/features/onboarding/OnboardingProvider';
 import { RootNavigator } from '@/features/shell/RootNavigator';
-// Defines the background location task; the OS may start the app just to run it.
+// Define the background location tasks; the OS may start the app just to run them.
+import '@/features/live/share';
 import '@/features/tracking/tracking';
 import { queryClient } from '@/lib/queryClient';
 
