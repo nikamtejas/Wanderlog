@@ -70,6 +70,8 @@ export function RootNavigator() {
           <Stack.Screen name="events/[eventId]/edit" options={{ presentation: 'modal' }} />
           <Stack.Screen name="events/[eventId]/guests" />
           <Stack.Screen name="events/[eventId]/chat" />
+          <Stack.Screen name="bucket/[userId]" />
+          <Stack.Screen name="bucket/item" options={{ presentation: 'modal' }} />
           <Stack.Screen name="connections/[userId]" />
           <Stack.Screen name="connections/requests" />
           <Stack.Screen name="people/[userId]" />

@@ -71,6 +71,23 @@ export function useBucketList(userId: string | undefined) {
   });
 }
 
+/** One item (for editing my own). */
+export function useBucketItem(id: string | undefined) {
+  return useQuery({
+    queryKey: [...bucketKeys.all, 'item', id ?? ''],
+    enabled: !!id,
+    queryFn: async (): Promise<BucketItem | null> => {
+      const { data, error } = await supabase
+        .from('bucket_list_items')
+        .select('*')
+        .eq('id', id!)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? toItem(data) : null;
+    },
+  });
+}
+
 /** Someone's places on the bucket list map (items with a location). */
 export function useBucketMap(userId: string | undefined) {
   return useQuery({

@@ -4,7 +4,7 @@ import { useMemo, type ReactElement } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { EmptyState, Skeleton, Text, useTheme } from '@/components/ui';
+import { Button, EmptyState, Skeleton, Text, useTheme } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
 import { useAuth } from '../auth/AuthProvider';
@@ -121,6 +121,15 @@ function ProfileBody({ profile, footer }: { profile: Profile; footer?: ReactElem
           ) : (
             <Skeleton height={200} radius={16} />
           )}
+          <Button
+            label={strings.bucket.open}
+            icon="star-outline"
+            variant="secondary"
+            accessibilityHint={strings.bucket.openHint}
+            onPress={() =>
+              router.push({ pathname: '/bucket/[userId]', params: { userId: profile.id } })
+            }
+          />
           <Text variant="heading">{p.tripsTitle}</Text>
         </>
       )}
