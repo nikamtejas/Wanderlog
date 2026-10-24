@@ -44,14 +44,27 @@ export function avatarKey(userId: string, avatarId: string): string {
 }
 
 export type UploadRequest =
-  | { tripId: string; stepId: string | null; kind: MediaKind; contentType: string }
+  | {
+      tripId: string;
+      stepId: string | null;
+      kind: MediaKind;
+      contentType: string;
+      /** Always media-private (diary photos). The app can only ask for stricter, never looser. */
+      keepPrivate: boolean;
+    }
   // Profile photos belong to no trip and are always public, like the profile itself.
   | { kind: 'avatar'; contentType: 'image/jpeg' };
 
 /** Validates the r2-upload body; returns an error message or the parsed request. */
 export function parseUploadRequest(body: unknown): UploadRequest | string {
   if (typeof body !== 'object' || body === null) return 'Body must be a JSON object';
-  const { tripId, stepId = null, kind, contentType } = body as Record<string, unknown>;
+  const {
+    tripId,
+    stepId = null,
+    kind,
+    contentType,
+    keepPrivate = false,
+  } = body as Record<string, unknown>;
   if (kind === 'avatar') {
     // Re-encoded to JPEG on the phone, which drops EXIF (and so any GPS).
     if (contentType !== 'image/jpeg') return 'Avatars must be image/jpeg';
@@ -59,16 +72,17 @@ export function parseUploadRequest(body: unknown): UploadRequest | string {
   }
   if (!isUuid(tripId)) return 'tripId must be a UUID';
   if (stepId !== null && !isUuid(stepId)) return 'stepId must be a UUID or null';
+  if (typeof keepPrivate !== 'boolean') return 'keepPrivate must be a boolean';
   if (kind === 'photo') {
     // The app always re-encodes photos to JPEG, which is also what drops their EXIF.
     if (contentType !== 'image/jpeg') return 'Photos must be image/jpeg';
-    return { tripId, stepId, kind, contentType };
+    return { tripId, stepId, kind, contentType, keepPrivate };
   }
   if (kind === 'video') {
     if (typeof contentType !== 'string' || !(contentType in VIDEO_TYPES)) {
       return 'Videos must be video/mp4 or video/quicktime';
     }
-    return { tripId, stepId, kind, contentType };
+    return { tripId, stepId, kind, contentType, keepPrivate };
   }
   return 'kind must be photo, video or avatar';
 }

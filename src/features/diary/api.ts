@@ -11,6 +11,7 @@ import {
 import { stepKeys, toStep } from '../steps/api';
 import type { Step } from '../steps/types';
 import { toISODate } from '../trips/dates';
+import { diaryText } from './blocks';
 import { isSuperseded, type SaveDiaryVars } from './queued';
 import { fetchDayWeather, type DayWeather } from './weather';
 
@@ -33,9 +34,9 @@ export type DiaryEntry = { body: string; updatedAt: string | null };
 /** date → entry. A plain object so it can be saved for offline use. */
 export type DiaryEntries = Record<string, DiaryEntry>;
 
-/** Just the texts, by date, for the timeline. */
+/** Just the words (no photo markers), by date, for the timeline. */
 export const diaryBodies = (entries: DiaryEntries | undefined): ReadonlyMap<string, string> =>
-  new Map(Object.entries(entries ?? {}).map(([date, entry]) => [date, entry.body]));
+  new Map(Object.entries(entries ?? {}).map(([date, entry]) => [date, diaryText(entry.body)]));
 
 async function fetchEntries(tripId: string): Promise<DiaryEntries> {
   const { data: session } = await supabase.auth.getSession();

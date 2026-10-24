@@ -1,7 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text as RNText } from 'react-native';
 
-import { Avatar, Button, Chip, getInitials, ToastProvider, useToast } from '..';
+import {
+  Avatar,
+  Button,
+  Chip,
+  counterTone,
+  getInitials,
+  TextArea,
+  ToastProvider,
+  useToast,
+} from '..';
 import { splitLayoutClasses } from '../PressableScale';
 
 describe('getInitials', () => {
@@ -103,5 +112,25 @@ describe('splitLayoutClasses', () => {
       visual: 'flex-row rounded-full bg-accent px-5 min-h-12',
     });
     expect(splitLayoutClasses(undefined)).toEqual({ layout: '', visual: '' });
+  });
+});
+
+describe('TextArea', () => {
+  it('shows how much of the limit is used', async () => {
+    await render(<TextArea label="Bio" value="Hello" onChangeText={() => {}} maxLength={500} />);
+    expect(screen.getByText('5/500')).toBeOnTheScreen();
+    expect(screen.getByLabelText('495 characters left')).toBeOnTheScreen();
+  });
+
+  it('turns the counter red in the last 10%', () => {
+    expect(counterTone(449, 500)).toBe('muted');
+    expect(counterTone(450, 500)).toBe('danger');
+  });
+
+  it('passes typing through', async () => {
+    const onChangeText = jest.fn();
+    await render(<TextArea label="Story" value="" onChangeText={onChangeText} />);
+    await fireEvent.changeText(screen.getByLabelText('Story'), 'We arrived');
+    expect(onChangeText).toHaveBeenCalledWith('We arrived');
   });
 });

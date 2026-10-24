@@ -58,11 +58,11 @@ export function MilestoneCelebration() {
     <Sheet visible={celebrating !== null} onClose={() => setCelebrating(null)}>
       {celebrating && copy ? (
         <View className="items-center gap-4 pb-2 pt-2">
-          <Animated.View
-            entering={ZoomIn.springify().damping(12)}
-            className="h-20 w-20 items-center justify-center rounded-full bg-accent-soft"
-          >
-            <Icon name={milestoneIcon(celebrating)} size={40} color={colors.accent} />
+          <Animated.View entering={ZoomIn.springify().damping(12)}>
+            {/* NativeWind doesn't style Reanimated views, so the circle is a plain View. */}
+            <View className="h-20 w-20 items-center justify-center rounded-full bg-accent-soft">
+              <Icon name={milestoneIcon(celebrating)} size={40} color={colors.accent} />
+            </View>
           </Animated.View>
           <Text variant="label" tone="accent">
             {s.milestoneTitle}

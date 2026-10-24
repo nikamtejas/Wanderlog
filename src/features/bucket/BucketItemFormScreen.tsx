@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Chip, Input, Skeleton, Text, useToast } from '@/components/ui';
+import { Button, Chip, Input, Skeleton, Text, TextArea, useToast } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
 import { PlacePicker } from '../steps/components/PlacePicker';
@@ -94,15 +94,12 @@ function ItemForm({ item }: { item?: BucketItem }) {
           maxLength={120}
         />
         <PlacePicker value={place} onChange={setPlace} />
-        <Input
+        <TextArea
           label={s.note}
           placeholder={s.notePlaceholder}
           value={note}
           onChangeText={setNote}
           maxLength={2000}
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
         />
         <View className="gap-2">
           <Text variant="label">{s.whoCanSee}</Text>

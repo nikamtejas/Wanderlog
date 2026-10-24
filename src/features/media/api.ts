@@ -28,7 +28,7 @@ export const mediaKeys = {
   urls: (ids: readonly string[]) => [...mediaKeys.all, 'urls', ...ids] as const,
 };
 
-function toMedia(row: MediaRow): MediaItem {
+export function toMedia(row: MediaRow): MediaItem {
   return {
     id: row.id,
     tripId: row.trip_id,

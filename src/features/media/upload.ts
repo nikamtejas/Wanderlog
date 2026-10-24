@@ -35,10 +35,11 @@ async function requestTicket(
   stepId: string | null,
   kind: MediaKind,
   contentType: string,
+  keepPrivate: boolean,
 ) {
   // The step matters: a photo of a private, delayed or zoned step never goes to media-public.
   const { data, error } = await supabase.functions.invoke<UploadTicket>('r2-upload', {
-    body: { tripId, stepId, kind, contentType },
+    body: { tripId, stepId, kind, contentType, keepPrivate },
   });
   if (error || !data) throw error ?? new MediaError('upload');
   return data;
@@ -75,13 +76,15 @@ export async function uploadAsset(
   tripId: string,
   stepId: string | null,
   asset: ImagePickerAsset,
+  /** Never media-public, whatever the trip allows (diary photos). */
+  keepPrivate = false,
 ): Promise<UploadedFile> {
   if (asset.type === 'video') {
     const mimeType = asset.mimeType ?? 'video/mp4';
     if (!VIDEO_TYPES.has(mimeType)) throw new MediaError('unsupported');
     if ((asset.fileSize ?? 0) > MAX_VIDEO_BYTES) throw new MediaError('tooLarge');
     const bytes = await readBytes(asset.uri);
-    const ticket = await requestTicket(tripId, stepId, 'video', mimeType);
+    const ticket = await requestTicket(tripId, stepId, 'video', mimeType, keepPrivate);
     // Videos always land in media-private (the server decides); their metadata stays as is.
     await put(ticket.files[0]!.url, bytes, mimeType);
     return {
@@ -95,7 +98,7 @@ export async function uploadAsset(
   }
 
   const files = await photoFiles(asset);
-  const ticket = await requestTicket(tripId, stepId, 'photo', 'image/jpeg');
+  const ticket = await requestTicket(tripId, stepId, 'photo', 'image/jpeg', keepPrivate);
   const urls = new Map(ticket.files.map((file) => [file.name, file.url]));
   await Promise.all(
     files.map((file) => {

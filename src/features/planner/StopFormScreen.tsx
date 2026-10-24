@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Input, Skeleton, useToast } from '@/components/ui';
+import { Button, Input, Skeleton, TextArea, useToast } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
 import { useHomeCurrency } from '../expenses/api';
@@ -177,15 +177,12 @@ function StopForm({
             onPress={() => setSheet('currency')}
           />
         </View>
-        <Input
+        <TextArea
           label={s.note}
           placeholder={s.notePlaceholder}
           value={note}
           onChangeText={setNote}
           maxLength={2000}
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
         />
         <Button
           label={s.save}

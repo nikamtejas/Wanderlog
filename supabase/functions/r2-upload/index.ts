@@ -33,7 +33,7 @@ serveJson(async (body, { supabase, user }) => {
   if (!photoBucket) return json({ error: 'Trip not found' }, 404);
 
   const mediaId = crypto.randomUUID();
-  const bucket = chooseBucket(request.kind, photoBucket === 'public');
+  const bucket = chooseBucket(request.kind, photoBucket === 'public' && !request.keepPrivate);
   const objectKey = objectFolder(user.id, request.tripId, mediaId);
   const files = await Promise.all(
     filesFor(request.kind, request.contentType).map(async (name) => ({

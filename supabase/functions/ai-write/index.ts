@@ -104,7 +104,12 @@ async function loadContext(
       if (stepsResult.error) throw stepsResult.error;
       if (diaryResult.error) throw diaryResult.error;
       steps = stepsResult.data;
-      diary = diaryResult.data?.body ?? null;
+      // Photo markers ([[photo:<id>]] lines) are for the app, not for the writer.
+      diary =
+        diaryResult.data?.body
+          .replace(/^\[\[photo:[0-9a-f-]{36}\]\]$/gim, '')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim() || null;
     }
   } else if (request.target.type === 'trip') {
     const { data, error } = await supabase

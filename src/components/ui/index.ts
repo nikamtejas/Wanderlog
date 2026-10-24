@@ -12,6 +12,7 @@ export { PressableScale, type PressableScaleProps } from './PressableScale';
 export { Sheet, type SheetProps } from './Sheet';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { Text, type TextProps, type TextTone } from './Text';
+export { counterTone, TextArea, type TextAreaProps } from './TextArea';
 export { ToastProvider, useToast, type ToastOptions, type ToastType } from './Toast';
 export { fontAssets } from './theme/fonts';
 export { ThemeProvider, ThemeScope, useTheme, type Theme } from './theme/ThemeProvider';

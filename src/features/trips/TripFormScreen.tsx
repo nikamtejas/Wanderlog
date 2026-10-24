@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Chip, EmptyState, Input, Skeleton, useToast } from '@/components/ui';
+import { Button, Chip, EmptyState, Input, Skeleton, TextArea, useToast } from '@/components/ui';
 import { strings } from '@/lib/strings';
 
 import { newId, nowISO } from '../offline/sync';
@@ -117,12 +117,11 @@ function TripForm({ trip }: { trip?: Trip }) {
           autoFocus={!trip}
           returnKeyType="next"
         />
-        <Input
+        <TextArea
           label={t.description}
           placeholder={t.descriptionPlaceholder}
           value={description}
           onChangeText={setDescription}
-          multiline
           maxLength={2000}
         />
         <DateField

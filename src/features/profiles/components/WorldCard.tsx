@@ -52,10 +52,12 @@ export function WorldCard({ title, steps, visited, isMine }: WorldCardProps) {
       >
         <Animated.View
           entering={FadeIn.duration(600)}
-          className="h-full rounded-full bg-accent"
           // Keep a sliver visible for the first country so progress is felt.
-          style={{ width: `${visited.length ? Math.max(share * 100, 2) : 0}%` }}
-        />
+          style={{ height: '100%', width: `${visited.length ? Math.max(share * 100, 2) : 0}%` }}
+        >
+          {/* NativeWind doesn't style Reanimated views, so the fill is a plain View. */}
+          <View className="h-full rounded-full bg-accent" />
+        </Animated.View>
       </View>
 
       {isMapSupported ? (
