@@ -10,6 +10,7 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { OfflineStatus } from '@/features/offline/components/OfflineStatus';
 import { OfflineQueryProvider, setupOfflineMutations } from '@/features/offline/OfflineProvider';
 import { OnboardingProvider } from '@/features/onboarding/OnboardingProvider';
+import { usePurchasesSession } from '@/features/premium/api';
 import { RootNavigator } from '@/features/shell/RootNavigator';
 // Define the background location tasks; the OS may start the app just to run them.
 import '@/features/live/share';
@@ -35,6 +36,7 @@ export default function RootLayout() {
                 <RootNavigator />
               </OnboardingProvider>
               <OfflineStatus />
+              <PurchasesSession />
             </AuthProvider>
           </ToastProvider>
         </ThemeProvider>
@@ -42,6 +44,12 @@ export default function RootLayout() {
       <StatusBar style="auto" />
     </GestureHandlerRootView>
   );
+}
+
+/** Keeps the RevenueCat user in step with the Supabase session. Renders nothing. */
+function PurchasesSession() {
+  usePurchasesSession();
+  return null;
 }
 
 const styles = StyleSheet.create({

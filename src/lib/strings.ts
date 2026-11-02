@@ -386,6 +386,13 @@ export const strings = {
       afterTrip: (date: string) => `This trip ends on ${date}.`,
     },
   },
+  premium: {
+    errors: {
+      unavailable: 'Premium can’t be bought on this device yet.',
+      purchaseFailed: 'The purchase didn’t go through. Please try again.',
+      restoreFailed: 'We couldn’t restore your purchases. Please try again.',
+    },
+  },
   ai: {
     suggest: '✨ Suggest',
     sheetTitle: 'Write with AI',

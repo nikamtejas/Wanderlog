@@ -197,6 +197,26 @@ isOneToOne: false
       referencedColumns: ["trip_id","id"]
     }
                   ]
+                },"entitlements": {
+                  Row: {
+                    "billing_issue": boolean,"expires_at": string | null,"period_type": string,"product_id": string,"store": string,"synced_at": string,"user_id": string,"will_renew": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_issue"?: boolean,"expires_at"?: string | null,"period_type": string,"product_id": string,"store": string,"synced_at"?: string,"user_id": string,"will_renew"?: boolean
+                  }
+                  Update: {
+                    "billing_issue"?: boolean,"expires_at"?: string | null,"period_type"?: string,"product_id"?: string,"store"?: string,"synced_at"?: string,"user_id"?: string,"will_renew"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "entitlements_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_attendees": {
                   Row: {
                     "approved": boolean,"created_at": string,"event_id": string,"removed_at": string | null,"status": Database["public"]['Enums']["event_attendee_status"],"updated_at": string,"user_id": string,"waitlisted_at": string | null
